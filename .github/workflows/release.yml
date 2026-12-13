@@ -30,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 9.0.x
 
@@ -48,7 +48,7 @@ jobs:
         working-directory: publish
         run: zip -r "../ibkr-to-etax-${GITHUB_REF_NAME}-${{ matrix.rid }}.zip" ibkr-to-etax
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ibkr-to-etax-${{ matrix.rid }}
           path: ibkr-to-etax-*.zip
@@ -57,7 +57,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
