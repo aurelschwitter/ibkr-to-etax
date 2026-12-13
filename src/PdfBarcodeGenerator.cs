@@ -84,7 +84,12 @@ namespace IbkrToEtax
         private const int BARCODE_MARGIN_MM = 5;
         private const int BARCODE_TOP_MARGIN_MM = 10;
 
-        public static void GeneratePdfWithBarcodes(string xmlFilePath, string outputPdfPath, ILogger? logger = null)
+        // Margins of the item table pages. The left margin keeps the tables clear of the
+        // CODE128C barcode at the left edge and its 5 mm exclusion zone.
+        private const float ITEMS_MARGIN_LEFT_CM = 2.5f;
+        private const float ITEMS_MARGIN_CM = 1.5f;
+
+        public static void GeneratePdfWithBarcodes(string xmlFilePath, string outputPdfPath, ILogger? logger = null, IReadOnlyList<OtherTransaction>? otherTransactions = null, IReadOnlyDictionary<int, StartingValue>? startingValues = null, string language = PdfStrings.DefaultLanguage)
         {
             logger?.LogInformation("Generating PDF with PDF417 barcodes (eCH-0196 format) from {XmlFilePath}...", xmlFilePath);
 
@@ -107,7 +112,7 @@ namespace IbkrToEtax
             var barcodeImages = GeneratePdf417Codes(chunks, statementId, macroFileId);
 
             // Create PDF with summary page
-            CreatePdf(outputPdfPath, barcodeImages, chunks.Count, macroFileId, xmlContent);
+            CreatePdf(outputPdfPath, barcodeImages, chunks.Count, macroFileId, xmlContent, otherTransactions, startingValues, new PdfStrings(language));
 
             logger?.LogInformation("✓ Generated PDF with PDF417 barcodes: {OutputPath}", outputPdfPath);
         }
@@ -274,16 +279,17 @@ namespace IbkrToEtax
             return data.ToArray();
         }
 
-        private static void CreatePdf(string outputPath, List<byte[]> barcodeImages, int totalChunks, string macroFileId, string xmlContent)
+        private static void CreatePdf(string outputPath, List<byte[]> barcodeImages, int totalChunks, string macroFileId, string xmlContent, IReadOnlyList<OtherTransaction>? otherTransactions, IReadOnlyDictionary<int, StartingValue>? startingValues, PdfStrings strings)
         {
             using var writer = new PdfWriter(outputPath);
             using var pdf = new PdfDocument(writer);
             // Use landscape orientation (A4 rotated) per eCH-0270
-            using var document = new Document(pdf, PageSize.A4.Rotate());
+            // No immediate flush: page numbers and barcodes are added to all pages at the end,
+            // once the total number of pages is known
+            using var document = new Document(pdf, PageSize.A4.Rotate(), false);
 
             const int barcodesPerPage = 6;
             int barcodePageCount = (int)Math.Ceiling(barcodeImages.Count / (double)barcodesPerPage);
-            int totalPages = barcodePageCount + 1; // +1 for summary page
 
             // Add summary page first
             pdf.AddNewPage();
@@ -316,7 +322,7 @@ namespace IbkrToEtax
             int mutationCount = xmlDoc.SelectNodes("//ech:stock", nsmgr)?.Count ?? 0;
 
             // Add title
-            var title = new Paragraph("eCH-0196 Tax Statement Summary")
+            var title = new Paragraph(strings["Summary_Title"])
                 .SetFontSize(24)
                 .SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER)
                 .SetMarginTop(50);
@@ -333,46 +339,46 @@ namespace IbkrToEtax
             var leftColumn = new Paragraph()
                 .SetFontSize(12);
 
-            leftColumn.Add(new Text("Tax Period:\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
-            leftColumn.Add($"{taxPeriod} ({periodFrom} to {periodTo})\n\n");
+            leftColumn.Add(new Text($"{strings["Summary_TaxPeriod"]}\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
+            leftColumn.Add($"{strings["Summary_PeriodRange", taxPeriod, periodFrom, periodTo]}\n\n");
 
-            leftColumn.Add(new Text("Canton:\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
+            leftColumn.Add(new Text($"{strings["Summary_Canton"]}\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
             leftColumn.Add($"{canton}\n\n");
 
-            leftColumn.Add(new Text("Client Number:\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
+            leftColumn.Add(new Text($"{strings["Summary_ClientNumber"]}\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
             leftColumn.Add($"{clientNumber}\n\n");
 
-            leftColumn.Add(new Text("Financial Institution:\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
+            leftColumn.Add(new Text($"{strings["Summary_Institution"]}\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
             leftColumn.Add($"{institutionName}\n\n");
 
-            leftColumn.Add(new Text("Depot Number:\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
+            leftColumn.Add(new Text($"{strings["Summary_DepotNumber"]}\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
             leftColumn.Add($"{depotNumber}\n\n");
 
-            leftColumn.Add(new Text("Securities: ").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
+            leftColumn.Add(new Text($"{strings["Summary_Securities"]} ").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
             leftColumn.Add($"{securityCount}\n");
-            leftColumn.Add(new Text("Payments: ").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
+            leftColumn.Add(new Text($"{strings["Summary_Payments"]} ").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
             leftColumn.Add($"{paymentCount}\n");
-            leftColumn.Add(new Text("Stock Mutations: ").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
+            leftColumn.Add(new Text($"{strings["Summary_StockMutations"]} ").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
             leftColumn.Add($"{mutationCount}\n");
 
             // Right column content
             var rightColumn = new Paragraph()
                 .SetFontSize(12);
 
-            rightColumn.Add(new Text("Total Tax Value:\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
-            rightColumn.Add($"CHF {decimal.Parse(totalTaxValue):N2}\n\n");
+            rightColumn.Add(new Text($"{strings["Summary_TotalTaxValue"]}\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
+            rightColumn.Add($"CHF {PdfItemTables.FormatAmount(DataHelper.ParseDecimal(totalTaxValue))}\n\n");
 
-            rightColumn.Add(new Text("Total Gross Revenue:\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
-            rightColumn.Add($"CHF {decimal.Parse(totalGrossRevenue):N2}\n\n");
+            rightColumn.Add(new Text($"{strings["Summary_TotalGrossRevenue"]}\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
+            rightColumn.Add($"CHF {PdfItemTables.FormatAmount(DataHelper.ParseDecimal(totalGrossRevenue))}\n\n");
 
-            rightColumn.Add(new Text("Total Withholding Tax:\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
-            rightColumn.Add($"CHF {decimal.Parse(totalWithholdingTax):N2}\n\n");
+            rightColumn.Add(new Text($"{strings["Summary_TotalWithholdingTax"]}\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
+            rightColumn.Add($"CHF {PdfItemTables.FormatAmount(DataHelper.ParseDecimal(totalWithholdingTax))}\n\n");
 
             // Add position breakdown by category
             var securities = xmlDoc.SelectNodes("//ech:security", nsmgr);
             if (securities != null && securities.Count > 0)
             {
-                rightColumn.Add(new Text("Position Summary:\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
+                rightColumn.Add(new Text($"{strings["Summary_Positions"]}\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
 
                 decimal totalPositionValue = 0;
                 var positionsByCategory = new Dictionary<string, (int count, decimal value)>
@@ -389,7 +395,7 @@ namespace IbkrToEtax
                     if (taxValueNode != null)
                     {
                         string category = security.Attributes?["securityCategory"]?.Value ?? "OTHER";
-                        decimal value = decimal.Parse(taxValueNode.Attributes?["value"]?.Value ?? "0");
+                        decimal value = DataHelper.ParseDecimal(taxValueNode.Attributes?["value"]?.Value);
                         totalPositionValue += value;
 
                         // Update category totals
@@ -409,18 +415,11 @@ namespace IbkrToEtax
                 {
                     if (kvp.Value.count > 0)
                     {
-                        string categoryName = kvp.Key switch
-                        {
-                            "SHARE" => "Stocks/ETFs",
-                            "OTHER" => "Cash & Other",
-                            "BOND" => "Bonds",
-                            "OPTION" => "Options",
-                            _ => kvp.Key
-                        };
-                        rightColumn.Add($"{categoryName}: {kvp.Value.count} pos, CHF {kvp.Value.value:N2}\n");
+                        string categoryName = strings.GetCategoryName(kvp.Key);
+                        rightColumn.Add($"{strings["Summary_PositionLine", categoryName, kvp.Value.count, PdfItemTables.FormatAmount(kvp.Value.value)]}\n");
                     }
                 }
-                rightColumn.Add(new Text($"Total: CHF {totalPositionValue:N2}\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
+                rightColumn.Add(new Text($"{strings["Summary_PositionTotal", PdfItemTables.FormatAmount(totalPositionValue)]}\n").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)));
             }
 
             // Add columns to table
@@ -434,34 +433,26 @@ namespace IbkrToEtax
                 .SetFontSize(9)
                 .SetMarginTop(20)
                 .SetMarginLeft(60);
-            barcodeInfo.Add($"Macro File ID: {macroFileId}  |  ");
-            barcodeInfo.Add($"Barcode Segments: {totalChunks}  |  ");
-            barcodeInfo.Add($"Barcode Pages: {barcodePageCount}");
+            barcodeInfo.Add($"{strings["Summary_MacroFileId", macroFileId]}  |  ");
+            barcodeInfo.Add($"{strings["Summary_BarcodeSegments", totalChunks]}  |  ");
+            barcodeInfo.Add(strings["Summary_BarcodePages", barcodePageCount]);
             document.Add(barcodeInfo);
 
-            // Add CODE128C barcode to summary page (Form 197, no eCH-0196 data)
-            var summaryCode128Image = GenerateCode128Barcode(1, false, 0);
-            var summaryCode128ImageData = ImageDataFactory.Create(summaryCode128Image);
-            var summaryPdfCode128 = new Image(summaryCode128ImageData);
-            summaryPdfCode128.ScaleToFit(BARCODE_WIDTH_MM * 5, BARCODE_HEIGHT_MM * 5);
-            summaryPdfCode128.SetRotationAngle(3 * Math.PI / 2); // Rotate 90° clockwise
-            float code128X = 0.5f * (float)CM_TO_POINTS; // 5mm
-            float code128Y = pageHeight - 1.0f * (float)CM_TO_POINTS; // 10mm to points
-            summaryPdfCode128.SetFixedPosition(1, code128X, code128Y);
-            document.Add(summaryPdfCode128);
+            // Add tables with all individual items
+            float itemsMargin = ITEMS_MARGIN_CM * (float)CM_TO_POINTS;
+            document.SetMargins(itemsMargin, itemsMargin, itemsMargin, ITEMS_MARGIN_LEFT_CM * (float)CM_TO_POINTS);
+            document.Add(new AreaBreak(iText.Layout.Properties.AreaBreakType.NEXT_PAGE));
+            PdfItemTables.AddTo(document, strings, xmlContent, otherTransactions, startingValues);
 
-            // Add page number to summary page
-            var pageNumberText = new Paragraph($"Page 1 of {totalPages}")
-                .SetFontSize(10)
-                .SetFixedPosition(1, pageWidth - 100, 20, 80)
-                .SetTextAlignment(iText.Layout.Properties.TextAlignment.RIGHT);
-            document.Add(pageNumberText);
+            // The barcode pages always come last
+            int firstBarcodePage = pdf.GetNumberOfPages() + 1;
+            int totalPages = pdf.GetNumberOfPages() + barcodePageCount;
 
             // Add PDF417 barcode pages
             for (int pageIdx = 0; pageIdx < barcodePageCount; pageIdx++)
             {
                 pdf.AddNewPage(); // Landscape orientation
-                int currentPageNumber = pageIdx + 2; // +2 because page 1 is summary
+                int currentPageNumber = firstBarcodePage + pageIdx;
 
                 pageWidth = PageSize.A4.Rotate().GetWidth();
                 pageHeight = PageSize.A4.Rotate().GetHeight();
@@ -472,26 +463,6 @@ namespace IbkrToEtax
                 // eCH-0270 spacing in points
                 float spacingNormal = SPACING_SEGMENTS_CM * (float)CM_TO_POINTS;
                 float spacingLarge = ADDITIONAL_SPACING_FOLD_CM * (float)CM_TO_POINTS;
-
-                // Add CODE128C barcode for this page (Form 196 with eCH-0196 data)
-                // Has2D flag is always 0 per eCH-0196 spec, Orientation: 0 (landscape), Reading direction: 3
-                var code128Image = GenerateCode128Barcode(currentPageNumber, isDataPage: true, 0);
-                var code128ImageData = ImageDataFactory.Create(code128Image);
-                var pdfCode128 = new Image(code128ImageData);
-
-                // Scale to 40% to reduce barcode size while keeping text readable
-                pdfCode128.ScaleToFit(BARCODE_WIDTH_MM * 5, BARCODE_HEIGHT_MM * 5);
-                pdfCode128.SetRotationAngle(3 * Math.PI / 2); // Rotate 90° clockwise
-
-                pdfCode128.SetFixedPosition(currentPageNumber, code128X, code128Y);
-                document.Add(pdfCode128);
-
-                // Add page number
-                var barcodePageNumber = new Paragraph($"Page {currentPageNumber} of {totalPages}")
-                    .SetFontSize(10)
-                    .SetFixedPosition(currentPageNumber, pageWidth - 100, 20, 80)
-                    .SetTextAlignment(iText.Layout.Properties.TextAlignment.RIGHT);
-                document.Add(barcodePageNumber);
 
                 // Calculate available space for PDF417 barcodes
                 // Layout: 3 columns × 2 rows, left to right
@@ -536,6 +507,11 @@ namespace IbkrToEtax
                 }
             }
 
+            for (int pageNumber = 1; pageNumber <= totalPages; pageNumber++)
+            {
+                AddPageIdentification(document, strings, pageNumber, totalPages, isDataPage: pageNumber >= firstBarcodePage);
+            }
+
             document.Close();
 
             Console.WriteLine($"✓ Generated PDF with PDF417 and CODE128C barcodes: {outputPath}");
@@ -544,6 +520,29 @@ namespace IbkrToEtax
             Console.WriteLine($"  Total barcodes: {barcodeImages.Count}");
             Console.WriteLine($"  Macro File ID: {macroFileId}");
             Console.WriteLine($"  Barcode dimensions: {PDF417_TARGET_WIDTH_CM:F2} × {PDF417_TARGET_HEIGHT_CM:F2} cm (scaled for 97% print)");
+        }
+
+        /// <summary>
+        /// Adds the CODE128C barcode and the page number. The eCH-0196 Technische Wegleitung requires
+        /// the barcode on every page, numbered consecutively across pages with and without 2D barcodes.
+        /// </summary>
+        private static void AddPageIdentification(Document document, PdfStrings strings, int pageNumber, int totalPages, bool isDataPage)
+        {
+            float pageWidth = PageSize.A4.Rotate().GetWidth();
+            float pageHeight = PageSize.A4.Rotate().GetHeight();
+
+            var code128 = new Image(ImageDataFactory.Create(GenerateCode128Barcode(pageNumber, isDataPage, 0)));
+            code128.ScaleToFit(BARCODE_WIDTH_MM * 5, BARCODE_HEIGHT_MM * 5);
+            code128.SetRotationAngle(3 * Math.PI / 2); // Rotate 90° clockwise
+            float code128X = 0.5f * (float)CM_TO_POINTS; // 5 mm from the left
+            float code128Y = pageHeight - 1.0f * (float)CM_TO_POINTS; // 10 mm from the top
+            code128.SetFixedPosition(pageNumber, code128X, code128Y);
+            document.Add(code128);
+
+            document.Add(new Paragraph(strings["PageNumber", pageNumber, totalPages])
+                .SetFontSize(10)
+                .SetFixedPosition(pageNumber, pageWidth - 100, 20, 80)
+                .SetTextAlignment(iText.Layout.Properties.TextAlignment.RIGHT));
         }
     }
 }

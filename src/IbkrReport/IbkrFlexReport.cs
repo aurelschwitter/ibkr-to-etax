@@ -15,7 +15,9 @@ namespace IbkrToEtax.IbkrReport
         public DateTime EndDate { get; }
         public int TaxYear { get; }
         public List<IbkrOpenPosition> OpenPositions { get; }
+        public List<IbkrPriorPeriodPosition> PriorPeriodPositions { get; }
         public List<IbkrTrade> Trades { get; }
+        public List<IbkrCashTransaction> CashTransactions { get; }
         public List<IbkrCashTransaction> DividendList { get; }
         public List<IbkrCashTransaction> WithholdingTaxList { get; }
         public List<IbkrEquitySummary> EquitySummaryList { get; }
@@ -73,6 +75,13 @@ namespace IbkrToEtax.IbkrReport
                 .ToList() ?? [];
             _logger.LogInformation("Loaded {Count} open positions from XML", OpenPositions.Count);
 
+            // Optional section, only used for the starting values in the PDF
+            PriorPeriodPositions = flexStatement.Element("PriorPeriodPositions")?
+                .Elements("PriorPeriodPosition")
+                .Select(pp => new IbkrPriorPeriodPosition(pp))
+                .ToList() ?? [];
+            _logger.LogInformation("Loaded {Count} prior period positions from XML", PriorPeriodPositions.Count);
+
             Trades = flexStatement.Element("Trades")?
                 .Elements("Trade")
                 .Select(t => new IbkrTrade(t))
@@ -102,6 +111,14 @@ namespace IbkrToEtax.IbkrReport
                 .Select(si => new IbkrSecurityInfo(si))
                 .ToList() ?? [];
             _logger.LogInformation("Loaded {Count} security info entries from XML", SecurityInfoList.Count);
+
+            // All cash transactions regardless of type. SUMMARY rows repeat the DETAIL rows, so
+            // they are only used for types that were exported without any details.
+            CashTransactions = [.. cashTransactions
+                .GroupBy(ct => ct.Type)
+                .SelectMany(g => g.Any(ct => ct.LevelOfDetail == "DETAIL")
+                    ? g.Where(ct => ct.LevelOfDetail == "DETAIL")
+                    : g)];
 
             // Split CashTransactions by types
             DividendList = [.. cashTransactions.Where(ct => ct.Type == "Dividends" && ct.LevelOfDetail == "DETAIL")];
@@ -241,17 +258,30 @@ namespace IbkrToEtax.IbkrReport
             foreach (var si in SecurityInfoList)
             {
                 var isin = si.Isin;
-                var openPosition = OpenPositions.FirstOrDefault(op => op.Isin == isin);
-                var trades = Trades.Where(t => t.Isin == isin).ToList();
-                var dividends = DividendList.Where(d => d.Isin == isin).ToList();
-                var withholdingTaxes = WithholdingTaxList.Where(wt => wt.Isin == isin).ToList();
-                var fifoTransactions = FifoTransactions.Where(ft => ft.Isin == isin).ToList();
+                var openPosition = OpenPositions.FirstOrDefault(op => IsSameSecurity(si, op.Isin, op.Conid));
+                var trades = Trades.Where(t => IsSameSecurity(si, t.Isin, t.Conid)).ToList();
+                var dividends = DividendList.Where(d => IsSameSecurity(si, d.Isin, d.Conid)).ToList();
+                var withholdingTaxes = WithholdingTaxList.Where(wt => IsSameSecurity(si, wt.Isin, wt.Conid)).ToList();
+                var fifoTransactions = FifoTransactions.Where(ft => IsSameSecurity(si, ft.Isin, ft.Conid)).ToList();
 
                 var summary = new IbkrSummaryPerPosition(
                     isin, openPosition, trades, dividends, withholdingTaxes, fifoTransactions, si
-                );
+                )
+                {
+                    PriorPeriodPositions = PriorPeriodPositions.Where(pp => IsSameSecurity(si, pp.Isin, pp.Conid)).ToList()
+                };
                 SummaryPerPositionList.Add(summary);
             }
+        }
+
+        private static bool IsSameSecurity(IbkrSecurityInfo security, string isin, string conid)
+        {
+            // Securities without an ISIN (e.g. options) are identified by the IBKR contract ID.
+            // Two missing identifiers are never a match, otherwise such a security would collect
+            // every transaction without an ISIN, including currency trades.
+            return !string.IsNullOrEmpty(security.Isin)
+                ? security.Isin == isin
+                : !string.IsNullOrEmpty(security.Conid) && security.Conid == conid;
         }
     }
 }

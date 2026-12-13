@@ -9,5 +9,6 @@ namespace IbkrToEtax.IbkrReport
         public List<IbkrCashTransaction> WithholdingTaxList { get; } = withholdingTaxes;
         public List<IbkrFifoPerformanceSummary> FifoTransactions { get; } = fifoTransactions;
         public IbkrSecurityInfo SecurityInfo { get; } = si;
+        public List<IbkrPriorPeriodPosition> PriorPeriodPositions { get; init; } = [];
     }
 }

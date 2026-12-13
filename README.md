@@ -33,6 +33,7 @@ Always cross-check the output before submitting to tax authorities.
 - ✅ Correctly allocates Swiss (GrossRevenueA) vs Foreign (GrossRevenueB) dividends
 - ✅ Calculates additional US withholding tax (15% treaty rate)
 - ✅ Displays comprehensive financial summary
+- ✅ Lists the starting value, every trade and dividend, and the year-end value per security in the PDF, plus all transactions that are not part of the tax data
 
 ### 📊 What Gets Converted
 
@@ -41,6 +42,10 @@ Always cross-check the output before submitting to tax authorities.
 - **Dividend payments** with proper tax allocation
 - **Withholding tax** claims
 - **Cash balances** at year-end
+
+### 🔍 What Is Not Converted
+
+Interest, payments in lieu of dividends, fees, deposits/withdrawals, currency trades, dividend reversals and anything that cannot be assigned to a security are **not** written to the eCH-0196 XML. The `convert` command logs a warning for them and lists them in the PDF under "Other transactions (not included in the tax data)". Please check whether you have to declare them separately. Only transactions contained in the FlexQuery export can be listed, so also select the interest and payment-in-lieu options of the **Cash Transactions** section if you want to see them.
 
 ## 🚀 Quick Start
 
@@ -104,6 +109,7 @@ Upload the generated XML/PDF file to your cantonal online tax portal (e.g., ZH e
 | **Interest Accruals**                                   | Select All Columns                                                                                                     |
 | **Net Asset Value (NAV) in Base**                       | Select All Columns                                                                                                     |
 | **Open Positions**                                      | **Options**: Summary<br>Select All Columns                                                                             |
+| **Prior Period Positions** (optional)                   | Select All Columns, used for the starting values in the PDF                                                            |
 | **Realized and Unrealized Performance Summary in Base** | Select All Columns                                                                                                     |
 | **Trades**                                              | Select All Columns                                                                                                     |
 
@@ -170,12 +176,15 @@ Configure **Delivery Configuration**:
 ```powershell
 # Basic conversion
 dotnet run -- convert .\input\YourFile.xml
+
+# PDF in German instead of English (the XML is the same)
+dotnet run -- convert .\input\YourFile.xml --language de
 ```
 
 **Output:**
 
 - `YourFile.output.xml` - eCH-0196 compliant XML (ready for upload)
-- `YourFile.output.pdf` - PDF with embedded barcodes (experimental)
+- `YourFile.output.pdf` - PDF with a summary, tables of all individual items and embedded barcodes (experimental), see the [example](docs/sample-ibkr-data.output.pdf)
 
 ### Functions available for debugging
 
@@ -237,8 +246,12 @@ src/
 ├── DataHelper.cs               # Currency conversion & formatting utilities
 ├── FinancialSummary.cs         # Financial summary data model
 ├── FinancialSummaryPrinter.cs  # Financial reports & summaries
+├── OtherTransaction.cs         # Transactions that are not part of the tax data
 ├── PdfBarcodeGenerator.cs      # PDF417/CODE128C barcode generation
+├── PdfItemTables.cs            # PDF tables with all individual items
+├── PdfStrings.cs               # Localized PDF texts
 ├── PdfValidator.cs             # PDF validation & barcode extraction
+├── Resources/                  # PDF texts per language (.resx)
 ├── EchReport/                  # eCH-0196 data models & generation
 │   ├── EchPayment.cs           # Payment/dividend data model
 │   ├── EchSecurity.cs          # Security data model
@@ -273,6 +286,7 @@ tests/
 | **CommandLineParser**            | CLI argument parsing          |
 | **iText7**                       | PDF generation & manipulation |
 | **ZXing.Net.Bindings.SkiaSharp** | Barcode generation & scanning |
+| **Microsoft.Extensions.Localization** | Translation of the PDF |
 | **SkiaSharp**                    | Image processing              |
 | **SharpCompress**                | zlib/DEFLATE compression      |
 

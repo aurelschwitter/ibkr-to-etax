@@ -16,6 +16,7 @@ namespace IbkrToEtax.IbkrReport
         public string SecurityId { get; private set; }
         public string SecurityIdType { get; private set; }
         public string Isin { get; private set; }
+        public string Conid { get; private set; }
         public string IssuerCountryCode { get; private set; }
         public DateTime ReportDate { get; private set; }
         public decimal Quantity { get; private set; }
@@ -37,6 +38,7 @@ namespace IbkrToEtax.IbkrReport
             SecurityId = (string?)op.Attribute("securityID") ?? "";
             SecurityIdType = (string?)op.Attribute("securityIDType") ?? "";
             Isin = (string?)op.Attribute("isin") ?? "";
+            Conid = (string?)op.Attribute("conid") ?? "";
             IssuerCountryCode = (string?)op.Attribute("issuerCountryCode") ?? "";
             ReportDate = DateTime.Parse((string?)op.Attribute("reportDate") ?? DateTime.Now.ToString());
             Quantity = DataHelper.ParseDecimal((string?)op.Attribute("position") ?? "0");

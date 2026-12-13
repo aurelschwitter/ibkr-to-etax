@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Summary_Title" xml:space="preserve"><value>eCH-0196 Tax Statement Summary</value></data>
+  <data name="Summary_TaxPeriod" xml:space="preserve"><value>Tax Period:</value></data>
+  <data name="Summary_PeriodRange" xml:space="preserve"><value>{0} ({1} to {2})</value></data>
+  <data name="Summary_Canton" xml:space="preserve"><value>Canton:</value></data>
+  <data name="Summary_ClientNumber" xml:space="preserve"><value>Client Number:</value></data>
+  <data name="Summary_Institution" xml:space="preserve"><value>Financial Institution:</value></data>
+  <data name="Summary_DepotNumber" xml:space="preserve"><value>Depot Number:</value></data>
+  <data name="Summary_Securities" xml:space="preserve"><value>Securities:</value></data>
+  <data name="Summary_Payments" xml:space="preserve"><value>Payments:</value></data>
+  <data name="Summary_StockMutations" xml:space="preserve"><value>Stock Mutations:</value></data>
+  <data name="Summary_TotalTaxValue" xml:space="preserve"><value>Total Tax Value:</value></data>
+  <data name="Summary_TotalGrossRevenue" xml:space="preserve"><value>Total Gross Revenue:</value></data>
+  <data name="Summary_TotalWithholdingTax" xml:space="preserve"><value>Total Withholding Tax:</value></data>
+  <data name="Summary_Positions" xml:space="preserve"><value>Position Summary:</value></data>
+  <data name="Summary_PositionLine" xml:space="preserve"><value>{0}: {1} pos, CHF {2}</value></data>
+  <data name="Summary_PositionTotal" xml:space="preserve"><value>Total: CHF {0}</value></data>
+  <data name="Summary_MacroFileId" xml:space="preserve"><value>Macro File ID: {0}</value></data>
+  <data name="Summary_BarcodeSegments" xml:space="preserve"><value>Barcode Segments: {0}</value></data>
+  <data name="Summary_BarcodePages" xml:space="preserve"><value>Barcode Pages: {0}</value></data>
+  <data name="PageNumber" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="NotAvailable" xml:space="preserve"><value>n/a</value></data>
+  <data name="Category_Share" xml:space="preserve"><value>Stocks/ETFs</value></data>
+  <data name="Category_Other" xml:space="preserve"><value>Cash &amp; Other</value></data>
+  <data name="Category_Bond" xml:space="preserve"><value>Bonds</value></data>
+  <data name="Category_Option" xml:space="preserve"><value>Options</value></data>
+  <data name="Item_Buy" xml:space="preserve"><value>Buy</value></data>
+  <data name="Item_Sell" xml:space="preserve"><value>Sell</value></data>
+  <data name="Item_Dividend" xml:space="preserve"><value>Dividend</value></data>
+  <data name="Item_CashBalance" xml:space="preserve"><value>Cash Balance</value></data>
+  <data name="Item_WithExDate" xml:space="preserve"><value>{0} (ex {1})</value></data>
+  <data name="Item_StartingValue" xml:space="preserve"><value>Starting value</value></data>
+  <data name="Item_YearEndValue" xml:space="preserve"><value>Year-end value</value></data>
+  <data name="Item_TotalPayments" xml:space="preserve"><value>Total payments</value></data>
+  <data name="Column_Date" xml:space="preserve"><value>Date</value></data>
+  <data name="Column_Transaction" xml:space="preserve"><value>Transaction</value></data>
+  <data name="Column_Quantity" xml:space="preserve"><value>Quantity</value></data>
+  <data name="Column_Currency" xml:space="preserve"><value>Ccy</value></data>
+  <data name="Column_UnitPrice" xml:space="preserve"><value>Unit price</value></data>
+  <data name="Column_TradeValue" xml:space="preserve"><value>Trade value</value></data>
+  <data name="Column_TaxValue" xml:space="preserve"><value>Tax value CHF</value></data>
+  <data name="Column_GrossRevenueA" xml:space="preserve"><value>Gross revenue A CHF</value></data>
+  <data name="Column_GrossRevenueB" xml:space="preserve"><value>Gross revenue B CHF</value></data>
+  <data name="Column_WithholdingTax" xml:space="preserve"><value>Withholding tax CHF</value></data>
+  <data name="Column_AdditionalUsTax" xml:space="preserve"><value>Add. US tax CHF</value></data>
+  <data name="Column_Description" xml:space="preserve"><value>Description</value></data>
+  <data name="Column_Identifier" xml:space="preserve"><value>ISIN / Symbol</value></data>
+  <data name="Column_Amount" xml:space="preserve"><value>Amount</value></data>
+  <data name="Column_AmountChf" xml:space="preserve"><value>Amount CHF</value></data>
+  <data name="Column_Proceeds" xml:space="preserve"><value>Proceeds</value></data>
+  <data name="Column_ProceedsChf" xml:space="preserve"><value>Proceeds CHF</value></data>
+  <data name="Securities_Heading" xml:space="preserve"><value>Securities</value></data>
+  <data name="Securities_Note" xml:space="preserve"><value>Starting quantities are calculated from the year-end quantity and the trades of the period. Changes without a trade, e.g. splits or transfers, are not considered. Starting prices are the last closing prices before the period, derived from the prior period positions of the IBKR report and converted at the exchange rate of the first trading day. Values that are not available are shown as n/a.</value></data>
+  <data name="Securities_Details" xml:space="preserve"><value>ISIN: {0}   Country: {1}   Currency: {2}   Category: {3}</value></data>
+  <data name="Securities_NoTransactions" xml:space="preserve"><value>No transactions</value></data>
+  <data name="Securities_Total" xml:space="preserve"><value>Total of all securities</value></data>
+  <data name="Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Other_TotalIncomplete" xml:space="preserve"><value>Total (without items lacking an exchange rate)</value></data>
+  <data name="Other_Heading" xml:space="preserve"><value>Other transactions (not included in the tax data)</value></data>
+  <data name="Other_Note" xml:space="preserve"><value>The following transactions are listed for information only. They are not contained in the XML, the barcodes or the totals above. Please check whether they have to be declared separately.</value></data>
+  <data name="Other_Unknown" xml:space="preserve"><value>This document was generated from the eCH-0196 XML only. Transactions of the account that are not part of the tax data (e.g. fees or interest) are not available and therefore not listed.</value></data>
+  <data name="Other_Interest" xml:space="preserve"><value>Interest</value></data>
+  <data name="Other_PaymentInLieu" xml:space="preserve"><value>Payments in lieu of dividends</value></data>
+  <data name="Other_UnassignedDividend" xml:space="preserve"><value>Dividends without matching security</value></data>
+  <data name="Other_DividendReversal" xml:space="preserve"><value>Dividend reversals</value></data>
+  <data name="Other_UnmatchedWithholdingTax" xml:space="preserve"><value>Withholding tax without matching dividend</value></data>
+  <data name="Other_UnassignedTrade" xml:space="preserve"><value>Trades without matching security</value></data>
+  <data name="Other_CurrencyTrade" xml:space="preserve"><value>Currency trades</value></data>
+  <data name="Other_Fee" xml:space="preserve"><value>Fees</value></data>
+  <data name="Other_DepositWithdrawal" xml:space="preserve"><value>Deposits and withdrawals</value></data>
+  <data name="Other_Other" xml:space="preserve"><value>Other</value></data>
+</root>
