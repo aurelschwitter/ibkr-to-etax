@@ -48,7 +48,7 @@ jobs:
         working-directory: publish
         run: zip -r "../ibkr-to-etax-${GITHUB_REF_NAME}-${{ matrix.rid }}.zip" ibkr-to-etax
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ibkr-to-etax-${{ matrix.rid }}
           path: ibkr-to-etax-*.zip
