@@ -19,7 +19,7 @@
     <PackageReference Include="itext.bouncy-castle-adapter" Version="9.8.1.1" />
     <PackageReference Include="itext7" Version="9.8.0" />
     <PackageReference Include="NLog.Extensions.Logging" Version="6.3.0" />
-    <PackageReference Include="QRCoder" Version="1.9.0" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
     <PackageReference Include="SharpCompress" Version="0.50.12" />
     <PackageReference Include="ZXing.Net.Bindings.SkiaSharp" Version="0.16.25" />
   </ItemGroup>
