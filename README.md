@@ -121,7 +121,7 @@ Upload the generated XML/PDF file to your cantonal online tax portal (e.g., ZH e
 
 ![Cash transactions](docs/ibkr-cash-transactions.png)
 
-> **Note:** The screenshot does not show it yet, but please also select **Broker Interest Received** and **Broker Interest Paid**.
+> **Note:** Please also select **Broker Interest Paid**, which is not selected in the screenshot, so that interest you paid is listed as well.
 
 **Open Positions Configuration:**
 
