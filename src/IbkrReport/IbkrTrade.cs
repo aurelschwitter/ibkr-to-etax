@@ -8,6 +8,7 @@ namespace IbkrToEtax.IbkrReport
         public string Currency { get; private set; }
         public decimal FxRateToBase { get; private set; }
         public string AssetCategory { get; private set; }
+        public bool IsCurrencyTrade => AssetCategory == "CASH";
         public string SubCategory { get; private set; }
         public string Symbol { get; private set; }
         public string Description { get; private set; }

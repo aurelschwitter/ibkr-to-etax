@@ -125,7 +125,7 @@ namespace IbkrToEtax
             );
         }
 
-        public static void SaveAndDisplayOutput(ILogger logger, EchTaxStatement statement, string outputXmlPath, string outputPdfPath)
+        public static void SaveAndDisplayOutput(ILogger logger, EchTaxStatement statement, string outputXmlPath, string outputPdfPath, string language = PdfStrings.DefaultLanguage)
         {
             var echXml = GenerateEchXml(statement);
             echXml.Save(outputXmlPath);
@@ -139,7 +139,7 @@ namespace IbkrToEtax
             // Generate PDF with barcodes
             try
             {
-                PdfBarcodeGenerator.GeneratePdfWithBarcodes(outputXmlPath, outputPdfPath);
+                PdfBarcodeGenerator.GeneratePdfWithBarcodes(outputXmlPath, outputPdfPath, otherTransactions: statement.OtherTransactions, startingValues: statement.StartingValues, language: language);
             }
             catch (Exception ex)
             {

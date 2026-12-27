@@ -19,6 +19,9 @@ namespace IbkrToEtax
         {
             [Value(0, Required = true, MetaName = "file", HelpText = "IBKR XML export file to convert")]
             public string InputFile { get; set; } = "";
+
+            [Option('l', "language", Required = false, Default = PdfStrings.DefaultLanguage, HelpText = "Language of the PDF: en or de")]
+            public string Language { get; set; } = PdfStrings.DefaultLanguage;
         }
 
         [Verb("validate", HelpText = "Validate eCH-0196 PDF and extract embedded XML")]
@@ -39,6 +42,9 @@ namespace IbkrToEtax
 
             [Option('o', "output", Required = false, HelpText = "Output PDF path (default: same as XML with .pdf extension)")]
             public string? OutputPdf { get; set; }
+
+            [Option('l', "language", Required = false, Default = PdfStrings.DefaultLanguage, HelpText = "Language of the PDF: en or de")]
+            public string Language { get; set; } = PdfStrings.DefaultLanguage;
         }
 
         static int Main(string[] args)
@@ -66,14 +72,24 @@ namespace IbkrToEtax
             return result;
         }
 
+        static bool IsValidLanguage(string language)
+        {
+            if (PdfStrings.IsSupported(language)) return true;
+
+            _logger!.LogError("Unsupported language: {Language}. Supported languages: {Languages}", language, string.Join(", ", PdfStrings.SupportedLanguages));
+            return false;
+        }
+
         static int RunConvert(ConvertOptions opts)
         {
+            if (!IsValidLanguage(opts.Language)) return 1;
+
             if (!File.Exists(opts.InputFile))
             {
                 _logger!.LogError("File not found: {FilePath}", opts.InputFile);
                 return 2;
             }
-            return ConvertIbkrToEch(opts.InputFile, opts.InputFile.Replace(".xml", ".output.xml"), opts.InputFile.Replace(".xml", ".output.pdf"));
+            return ConvertIbkrToEch(opts.InputFile, opts.InputFile.Replace(".xml", ".output.xml"), opts.InputFile.Replace(".xml", ".output.pdf"), opts.Language);
         }
 
         static int RunValidate(ValidateOptions opts)
@@ -88,6 +104,8 @@ namespace IbkrToEtax
 
         static int RunGenPdf(GenPdfOptions opts)
         {
+            if (!IsValidLanguage(opts.Language)) return 1;
+
             if (!File.Exists(opts.XmlFile))
             {
                 _logger!.LogError("XML file not found: {FilePath}", opts.XmlFile);
@@ -104,7 +122,7 @@ namespace IbkrToEtax
                 _logger!.LogInformation("Output PDF: {OutputPdf}", outputPdf);
                 Console.WriteLine();
 
-                PdfBarcodeGenerator.GeneratePdfWithBarcodes(opts.XmlFile, outputPdf, _logger);
+                PdfBarcodeGenerator.GeneratePdfWithBarcodes(opts.XmlFile, outputPdf, _logger, language: opts.Language);
 
                 Console.WriteLine();
                 _logger!.LogInformation("✓ PDF generated successfully");
@@ -117,7 +135,7 @@ namespace IbkrToEtax
             }
         }
 
-        static int ConvertIbkrToEch(string inputFilePath, string outputXmlPath, string outputPdfPath)
+        static int ConvertIbkrToEch(string inputFilePath, string outputXmlPath, string outputPdfPath, string language)
         {
             _logger!.LogInformation("=== IBKR to eCH-0196 Converter ===");
             Console.WriteLine();
@@ -148,7 +166,7 @@ namespace IbkrToEtax
                 financialSummaryPrinter.PrintFinancialSummary(ibkrReport);
 
                 // Generate output
-                EchXmlGenerator.SaveAndDisplayOutput(_logger!, echStatement, outputXmlPath, outputPdfPath);
+                EchXmlGenerator.SaveAndDisplayOutput(_logger!, echStatement, outputXmlPath, outputPdfPath, language);
 
                 Console.WriteLine();
                 _logger!.LogInformation("✓ Conversion completed successfully");

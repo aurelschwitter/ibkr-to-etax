@@ -8,6 +8,7 @@ public class IbkrSecurityInfo
     public string Symbol { get; }
     public string Description { get; }
     public string Isin { get; }
+    public string Conid { get; }
     public string IssuerCountryCode { get; }
     public IbkrSecurityInfo(XElement si)
     {
@@ -17,6 +18,7 @@ public class IbkrSecurityInfo
         Symbol = (string?)si.Attribute("symbol") ?? "";
         Description = (string?)si.Attribute("description") ?? "";
         Isin = (string?)si.Attribute("isin") ?? "";
+        Conid = (string?)si.Attribute("conid") ?? "";
         IssuerCountryCode = (string?)si.Attribute("issuerCountryCode") ?? "";
     }
 }
