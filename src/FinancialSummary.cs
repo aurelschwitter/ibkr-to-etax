@@ -12,6 +12,8 @@ namespace IbkrToEtax
         public List<CurrencySummary> DividendsByCurrency { get; set; } = new();
         public decimal TotalDividendsCHF { get; set; }
         public decimal TotalTaxCHF { get; set; }
+        public decimal TotalInterestReceivedCHF { get; set; }
+        public decimal TotalInterestPaidCHF { get; set; }
         public AccountValueSummary? AccountValues { get; set; }
         public decimal MarkToMarketPnl { get; set; }
         public decimal DepositsWithdrawals { get; set; }
@@ -54,6 +56,8 @@ namespace IbkrToEtax
             // CHF totals
             summary.TotalDividendsCHF = report.DividendList.Sum(d => DataHelper.ConvertToCHF(d, _logger));
             summary.TotalTaxCHF = report.WithholdingTaxList.Sum(wt => Math.Abs(DataHelper.ConvertToCHF(wt, _logger)));
+            summary.TotalInterestReceivedCHF = report.InterestReceivedList.Sum(i => DataHelper.ConvertToCHF(i, _logger));
+            summary.TotalInterestPaidCHF = Math.Abs(report.InterestPaidList.Sum(i => DataHelper.ConvertToCHF(i, _logger)));
 
             // Account values
             summary.AccountValues = ExtractAccountValues(report.EquitySummaryList, report.AccountId);

@@ -62,6 +62,8 @@ namespace IbkrToEtax
             _logger.LogInformation("Deposits & Withdrawals: {DepositsWithdrawals:F2} CHF", summary.DepositsWithdrawals);
             _logger.LogInformation("Dividends: {TotalDividends:F2} CHF", summary.TotalDividendsCHF);
             _logger.LogInformation("Withholding Tax: {TotalTax:F2} CHF", summary.TotalTaxCHF);
+            _logger.LogInformation("Interest Received: {InterestReceived:F2} CHF", summary.TotalInterestReceivedCHF);
+            _logger.LogInformation("Interest Paid (not part of the tax statement): {InterestPaid:F2} CHF", summary.TotalInterestPaidCHF);
             _logger.LogInformation("Change in Dividend Accrual: {AccrualChange:F2} CHF", summary.ChangeInDividendAccrual);
             _logger.LogInformation("Commissions: {TotalCommissions:F2} CHF", summary.TotalCommissions);
             _logger.LogInformation("Sales Tax: {SalesTax:F2} CHF", summary.SalesTax);

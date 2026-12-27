@@ -34,6 +34,7 @@
   <data name="Item_Buy" xml:space="preserve"><value>Kauf</value></data>
   <data name="Item_Sell" xml:space="preserve"><value>Verkauf</value></data>
   <data name="Item_Dividend" xml:space="preserve"><value>Dividende</value></data>
+  <data name="Item_Interest" xml:space="preserve"><value>Zinsen</value></data>
   <data name="Item_CashBalance" xml:space="preserve"><value>Barguthaben</value></data>
   <data name="Item_WithExDate" xml:space="preserve"><value>{0} (ex {1})</value></data>
   <data name="Item_StartingValue" xml:space="preserve"><value>Anfangsbestand</value></data>

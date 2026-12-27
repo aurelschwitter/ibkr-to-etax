@@ -134,7 +134,7 @@ namespace IbkrToEtax
             logger?.LogInformation("✓ Generated eCH-0196 tax statement: {OutputXmlPath}", outputXmlPath);
             logger?.LogInformation("  - {SecurityCount} securities", depot.Securities.Count);
             logger?.LogInformation("  - {StockCount} stock mutations", depot.Securities.Sum(s => s.Stocks.Count));
-            logger?.LogInformation("  - {PaymentCount} dividend payments", depot.Securities.Sum(s => s.Payments.Count));
+            logger?.LogInformation("  - {PaymentCount} dividend and interest payments", depot.Securities.Sum(s => s.Payments.Count));
 
             // Generate PDF with barcodes
             try

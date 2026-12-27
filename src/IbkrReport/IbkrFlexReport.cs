@@ -25,11 +25,14 @@ namespace IbkrToEtax.IbkrReport
         public List<IbkrEquitySummary> EquitySummaryList { get; }
         public List<IbkrCashTransaction> DepositWithdrawalList { get; }
         public List<IbkrCashTransaction> FeesList { get; }
+        public List<IbkrCashTransaction> InterestReceivedList { get; }
+        public List<IbkrCashTransaction> InterestPaidList { get; }
         public List<IbkrFifoPerformanceSummary> FifoTransactions { get; }
         public List<IbkrSecurityInfo> SecurityInfoList { get; }
         public List<IbkrSummaryPerPosition> SummaryPerPositionList { get; } = [];
         public string Canton { get; }
         public string BaseCurrency { get; }
+        public decimal InterestAccrualReversal { get; }
 
         public IbkrFlexReport(XDocument flexDocument, ILoggerFactory loggerFactory)
         {
@@ -122,11 +125,18 @@ namespace IbkrToEtax.IbkrReport
                     ? g.Where(ct => ct.LevelOfDetail == "DETAIL")
                     : g)];
 
+            InterestAccrualReversal = DataHelper.ParseDecimal(flexStatement.Element("InterestAccruals")?
+                .Elements("InterestAccrualsCurrency")
+                .FirstOrDefault(ia => (string?)ia.Attribute("currency") == "BASE_SUMMARY")?
+                .Attribute("accrualReversal")?.Value);
+
             // Split CashTransactions by types
             DividendList = [.. cashTransactions.Where(ct => ct.Type == "Dividends" && ct.LevelOfDetail == "DETAIL")];
             WithholdingTaxList = [.. cashTransactions.Where(ct => ct.Type == "Withholding Tax" && ct.LevelOfDetail == "DETAIL")];
             DepositWithdrawalList = [.. cashTransactions.Where(ct => ct.Type == "Deposits/Withdrawals")];
             FeesList = [.. cashTransactions.Where(ct => ct.Type == "Other Fees")];
+            InterestReceivedList = [.. cashTransactions.Where(ct => ct.Type == "Broker Interest Received" && ct.LevelOfDetail == "DETAIL")];
+            InterestPaidList = [.. cashTransactions.Where(ct => ct.Type == "Broker Interest Paid" && ct.LevelOfDetail == "DETAIL")];
 
 
             // Create summary per position
@@ -232,6 +242,14 @@ namespace IbkrToEtax.IbkrReport
                 _logger.LogWarning("-> If you do have withholding tax entries in your statement but they are not showing up in the report, please check that your IBKR Flex Report export settings include \"Cash Transactions\" with type 'Withholding Tax'");
             }
 
+            // Reversed accruals mean that interest was settled, so there should be matching cash transactions
+            bool hasSettledInterest = InterestAccrualReversal != 0;
+            if (hasSettledInterest && InterestReceivedList.Count == 0 && InterestPaidList.Count == 0)
+            {
+                _logger.LogWarning("Interest was settled during the period, but no interest transactions were found in the report. It will be missing in the tax statement!");
+                _logger.LogWarning("-> Please check that your IBKR Flex Report export settings include \"Cash Transactions\" with types 'Broker Interest Received' and 'Broker Interest Paid'.");
+            }
+
             if (!isValid)
             {
                 throw new Exception("Input data validation failed.");
@@ -240,8 +258,8 @@ namespace IbkrToEtax.IbkrReport
 
         public void PrintDataLoadSummary()
         {
-            _logger.LogInformation("Loaded IBKR data: {PositionCount} positions, {TradeCount} trades, {DividendCount} dividends, {WithholdingTaxCount} withholding tax entries",
-                OpenPositions.Count, Trades.Count, DividendList.Count, WithholdingTaxList.Count);
+            _logger.LogInformation("Loaded IBKR data: {PositionCount} positions, {TradeCount} trades, {DividendCount} dividends, {WithholdingTaxCount} withholding tax entries, {InterestCount} interest payments",
+                OpenPositions.Count, Trades.Count, DividendList.Count, WithholdingTaxList.Count, InterestReceivedList.Count);
 
             _logger.LogInformation("Account: {AccountId} - {AccountName}", AccountId, AccountName);
 
