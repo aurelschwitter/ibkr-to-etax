@@ -103,16 +103,16 @@ Upload the generated XML/PDF file to your cantonal online tax portal (e.g., ZH e
 
 ![Section selection](docs/ibkr-flex-query-sections.png)
 
-| Section                                                 | Configuration                                                                                                          |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Account Information**                                 | Select All Columns                                                                                                     |
+| Section                                                 | Configuration                                                                                                                                                          |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Account Information**                                 | Select All Columns                                                                                                                                                     |
 | **Cash Transactions**                                   | **Options**: Dividends, Withholding Tax, 871(m) Withholding, Broker Fees, Broker Interest Received, Broker Interest Paid, Deposits & Withdrawals<br>Select All Columns |
-| **Interest Accruals**                                   | Select All Columns                                                                                                     |
-| **Net Asset Value (NAV) in Base**                       | Select All Columns                                                                                                     |
-| **Open Positions**                                      | **Options**: Summary<br>Select All Columns                                                                             |
-| **Prior Period Positions** (optional)                   | Select All Columns, used for the starting values in the PDF                                                            |
-| **Realized and Unrealized Performance Summary in Base** | Select All Columns                                                                                                     |
-| **Trades**                                              | Select All Columns                                                                                                     |
+| **Interest Accruals**                                   | Select All Columns                                                                                                                                                     |
+| **Net Asset Value (NAV) in Base**                       | Select All Columns                                                                                                                                                     |
+| **Open Positions**                                      | **Options**: Summary<br>Select All Columns                                                                                                                             |
+| **Prior Period Positions** (optional)                   | Select All Columns, used for the starting values in the PDF                                                                                                            |
+| **Realized and Unrealized Performance Summary in Base** | Select All Columns                                                                                                                                                     |
+| **Trades**                                              | Select All Columns                                                                                                                                                     |
 
 <details>
 <summary>📸 View detailed screenshots</summary>
@@ -284,14 +284,14 @@ tests/
 
 ## 🔧 Dependencies
 
-| Package                          | Purpose                       |
-| -------------------------------- | ----------------------------- |
-| **CommandLineParser**            | CLI argument parsing          |
-| **iText7**                       | PDF generation & manipulation |
-| **ZXing.Net.Bindings.SkiaSharp** | Barcode generation & scanning |
-| **Microsoft.Extensions.Localization** | Translation of the PDF |
-| **SkiaSharp**                    | Image processing              |
-| **SharpCompress**                | zlib/DEFLATE compression      |
+| Package                               | Purpose                       |
+| ------------------------------------- | ----------------------------- |
+| **CommandLineParser**                 | CLI argument parsing          |
+| **iText7**                            | PDF generation & manipulation |
+| **ZXing.Net.Bindings.SkiaSharp**      | Barcode generation & scanning |
+| **Microsoft.Extensions.Localization** | Translation of the PDF        |
+| **SkiaSharp**                         | Image processing              |
+| **SharpCompress**                     | zlib/DEFLATE compression      |
 
 ## 🤝 Contributing
 
