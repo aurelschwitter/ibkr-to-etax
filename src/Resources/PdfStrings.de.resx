@@ -23,6 +23,8 @@
   <data name="Summary_MacroFileId" xml:space="preserve"><value>Macro File ID: {0}</value></data>
   <data name="Summary_BarcodeSegments" xml:space="preserve"><value>Barcode-Segmente: {0}</value></data>
   <data name="Summary_BarcodePages" xml:space="preserve"><value>Barcode-Seiten: {0}</value></data>
+  <data name="Disclaimer_Title" xml:space="preserve"><value>Hinweis:</value></data>
+  <data name="Disclaimer_Text" xml:space="preserve"><value>Dieser Bericht wurde mit dem Software-Tool ibkr-to-etax ({0}) erstellt. Für die Richtigkeit der in diesem Bericht enthaltenen Daten ist allein die einreichende Person verantwortlich.</value></data>
   <data name="PageNumber" xml:space="preserve"><value>Seite {0} von {1}</value></data>
   <data name="NotAvailable" xml:space="preserve"><value>k. A.</value></data>
   <data name="Category_Share" xml:space="preserve"><value>Aktien/ETFs</value></data>
@@ -40,7 +42,7 @@
   <data name="Column_Date" xml:space="preserve"><value>Datum</value></data>
   <data name="Column_Transaction" xml:space="preserve"><value>Transaktion</value></data>
   <data name="Column_Quantity" xml:space="preserve"><value>Anzahl</value></data>
-  <data name="Column_Currency" xml:space="preserve"><value>Whg.</value></data>
+  <data name="Column_Currency" xml:space="preserve"><value>Währung</value></data>
   <data name="Column_UnitPrice" xml:space="preserve"><value>Stückpreis</value></data>
   <data name="Column_TradeValue" xml:space="preserve"><value>Handelswert</value></data>
   <data name="Column_TaxValue" xml:space="preserve"><value>Steuerwert CHF</value></data>
@@ -62,7 +64,7 @@
   <data name="Total" xml:space="preserve"><value>Total</value></data>
   <data name="Other_TotalIncomplete" xml:space="preserve"><value>Total (ohne Einträge ohne Devisenkurs)</value></data>
   <data name="Other_Heading" xml:space="preserve"><value>Weitere Transaktionen (nicht in den Steuerdaten enthalten)</value></data>
-  <data name="Other_Note" xml:space="preserve"><value>Die folgenden Transaktionen sind nur zur Information aufgeführt. Sie sind weder im XML noch in den Barcodes oder den obigen Totalen enthalten. Bitte prüfen Sie, ob sie separat zu deklarieren sind.</value></data>
+  <data name="Other_Note" xml:space="preserve"><value>Die folgenden Transaktionen sind nur zur Information aufgeführt. Sie sind weder im XML noch in den Barcodes oder den obigen Totalen enthalten. Bitte prüfen Sie, ob sie separat zu deklarieren sind. Devisengeschäfte sind nicht aufgeführt.</value></data>
   <data name="Other_Unknown" xml:space="preserve"><value>Dieses Dokument wurde nur aus dem eCH-0196-XML erstellt. Transaktionen des Kontos, die nicht Teil der Steuerdaten sind (z.B. Gebühren oder Zinsen), sind nicht verfügbar und daher nicht aufgeführt.</value></data>
   <data name="Other_Interest" xml:space="preserve"><value>Zinsen</value></data>
   <data name="Other_PaymentInLieu" xml:space="preserve"><value>Ersatzzahlungen für Dividenden</value></data>
@@ -70,7 +72,6 @@
   <data name="Other_DividendReversal" xml:space="preserve"><value>Dividendenstornos</value></data>
   <data name="Other_UnmatchedWithholdingTax" xml:space="preserve"><value>Quellensteuer ohne zugehörige Dividende</value></data>
   <data name="Other_UnassignedTrade" xml:space="preserve"><value>Käufe und Verkäufe ohne zugehörige Wertschrift</value></data>
-  <data name="Other_CurrencyTrade" xml:space="preserve"><value>Devisengeschäfte</value></data>
   <data name="Other_Fee" xml:space="preserve"><value>Gebühren</value></data>
   <data name="Other_DepositWithdrawal" xml:space="preserve"><value>Ein- und Auszahlungen</value></data>
   <data name="Other_Other" xml:space="preserve"><value>Übrige</value></data>

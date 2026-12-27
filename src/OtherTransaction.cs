@@ -13,7 +13,6 @@ namespace IbkrToEtax
         DividendReversal,
         UnmatchedWithholdingTax,
         UnassignedTrade,
-        CurrencyTrade,
         Fee,
         DepositWithdrawal,
         Other
@@ -21,7 +20,8 @@ namespace IbkrToEtax
 
     /// <summary>
     /// A transaction of the IBKR report that is not included in the eCH-0196 statement.
-    /// It is listed in the PDF so that nothing from the report goes missing unnoticed.
+    /// It is listed in the PDF so that nothing from the report goes missing unnoticed. Currency trades
+    /// are the exception: there are many of them and they are not relevant for the taxes.
     /// </summary>
     public record OtherTransaction(
         OtherTransactionCategory Category,
@@ -59,7 +59,7 @@ namespace IbkrToEtax
             decimal amount = trade.Proceeds != 0 ? trade.Proceeds : -trade.TradeMoney;
 
             return new OtherTransaction(
-                trade.AssetCategory == "CASH" ? OtherTransactionCategory.CurrencyTrade : OtherTransactionCategory.UnassignedTrade,
+                OtherTransactionCategory.UnassignedTrade,
                 trade.TradeDate,
                 FirstNonEmpty(trade.Description, trade.Symbol),
                 FirstNonEmpty(trade.Isin, trade.Symbol),

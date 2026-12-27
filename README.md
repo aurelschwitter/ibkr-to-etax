@@ -33,7 +33,7 @@ Always cross-check the output before submitting to tax authorities.
 - ✅ Correctly allocates Swiss (GrossRevenueA) vs Foreign (GrossRevenueB) dividends
 - ✅ Calculates additional US withholding tax (15% treaty rate)
 - ✅ Displays comprehensive financial summary
-- ✅ Lists the starting value, every trade and dividend, and the year-end value per security in the PDF, plus all transactions that are not part of the tax data
+- ✅ Lists the starting value, every trade and dividend, and the year-end value per security in the PDF, plus the transactions that are not part of the tax data (except currency trades)
 
 ### 📊 What Gets Converted
 
@@ -45,7 +45,7 @@ Always cross-check the output before submitting to tax authorities.
 
 ### 🔍 What Is Not Converted
 
-Interest, payments in lieu of dividends, fees, deposits/withdrawals, currency trades, dividend reversals and anything that cannot be assigned to a security are **not** written to the eCH-0196 XML. The `convert` command logs a warning for them and lists them in the PDF under "Other transactions (not included in the tax data)". Please check whether you have to declare them separately. Only transactions contained in the FlexQuery export can be listed, so also select the interest and payment-in-lieu options of the **Cash Transactions** section if you want to see them.
+Interest, payments in lieu of dividends, fees, deposits/withdrawals, dividend reversals and anything that cannot be assigned to a security are **not** written to the eCH-0196 XML. The `convert` command logs a warning for them and lists them in the PDF under "Other transactions (not included in the tax data)". Please check whether you have to declare them separately. Currency trades are not converted either; the log only states how many there are. Only transactions contained in the FlexQuery export can be listed, so also select the interest and payment-in-lieu options of the **Cash Transactions** section if you want to see them.
 
 ## 🚀 Quick Start
 

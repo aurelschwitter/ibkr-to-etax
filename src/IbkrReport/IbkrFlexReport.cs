@@ -12,6 +12,8 @@ namespace IbkrToEtax.IbkrReport
         public string AccountName { get; }
         private DateTime? _accountFundedDate;
         public DateTime StartDate { get; }
+        /// <summary>The account did not hold anything before the period.</summary>
+        public bool IsFundedInPeriod => _accountFundedDate >= StartDate;
         public DateTime EndDate { get; }
         public int TaxYear { get; }
         public List<IbkrOpenPosition> OpenPositions { get; }

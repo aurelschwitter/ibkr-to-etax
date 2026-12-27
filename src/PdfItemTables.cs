@@ -25,6 +25,12 @@ namespace IbkrToEtax
 
         private const string EMPTY = "-";
 
+        // Separates the currency from the number in the column before, which it does not belong to
+        private const float CURRENCY_PADDING_LEFT = 12;
+
+        // Swiss number format, independent of the system culture: 1'234.50
+        private static readonly NumberFormatInfo SwissFormat = new() { NumberGroupSeparator = "'" };
+
         private static readonly XNamespace Ech = "http://www.ech.ch/xmlns/eCH-0196/2";
         private static readonly Color HeaderColor = new DeviceGray(0.85f);
         private static readonly Color ColumnHeaderColor = new DeviceGray(0.94f);
@@ -33,9 +39,9 @@ namespace IbkrToEtax
         private static readonly (string NameKey, float Width, bool IsNumber)[] SecurityColumns =
         [
             ("Column_Date", 7.5f, false),
-            ("Column_Transaction", 19, false),
+            ("Column_Transaction", 16, false),
             ("Column_Quantity", 8, true),
-            ("Column_Currency", 4.5f, false),
+            ("Column_Currency", 7.5f, false),
             ("Column_UnitPrice", 8.5f, true),
             ("Column_TradeValue", 10, true),
             ("Column_TaxValue", 10, true),
@@ -48,9 +54,9 @@ namespace IbkrToEtax
         private static readonly (string NameKey, float Width, bool IsNumber)[] CashColumns =
         [
             ("Column_Date", 8, false),
-            ("Column_Description", 48, false),
+            ("Column_Description", 45.5f, false),
             ("Column_Identifier", 13, false),
-            ("Column_Currency", 5, false),
+            ("Column_Currency", 7.5f, false),
             ("Column_Amount", 13, true),
             ("Column_AmountChf", 13, true),
         ];
@@ -58,11 +64,11 @@ namespace IbkrToEtax
         private static readonly (string NameKey, float Width, bool IsNumber)[] TradeColumns =
         [
             ("Column_Date", 8, false),
-            ("Column_Description", 27, false),
+            ("Column_Description", 24.5f, false),
             ("Column_Identifier", 13, false),
             ("Column_Quantity", 11, true),
             ("Column_UnitPrice", 10, true),
-            ("Column_Currency", 5, false),
+            ("Column_Currency", 7.5f, false),
             ("Column_Proceeds", 13, true),
             ("Column_ProceedsChf", 13, true),
         ];
@@ -160,7 +166,7 @@ namespace IbkrToEtax
                 AddRow(table, SecurityColumns,
                 [
                     Attr(taxValue, "referenceDate"), _strings["Item_YearEndValue"], Number(taxValue, "quantity"),
-                    Attr(taxValue, "balanceCurrency"), Number(taxValue, "unitPrice"), "",
+                    Attr(taxValue, "balanceCurrency"), Price(taxValue, "unitPrice"), "",
                     Amount(taxValue, "value"), "", "", "", ""
                 ]);
             }
@@ -183,7 +189,7 @@ namespace IbkrToEtax
             if (startingValue != null)
             {
                 quantity = FormatNumber(startingValue.Quantity);
-                unitPrice = FormatNumber(startingValue.UnitPrice);
+                unitPrice = FormatPrice(startingValue.UnitPrice);
                 value = FormatAmount(startingValue.ValueChf);
             }
             else if (taxValue != null && Attr(security, "securityName") != EchStatementBuilder.CashSecurityName)
@@ -212,7 +218,7 @@ namespace IbkrToEtax
         private string[] GetStockCells(XElement stock) =>
         [
             Attr(stock, "referenceDate"), _strings.GetItemName(Attr(stock, "name")), Number(stock, "quantity"),
-            Attr(stock, "balanceCurrency"), Number(stock, "unitPrice"), Amount(stock, "value"),
+            Attr(stock, "balanceCurrency"), Price(stock, "unitPrice"), Amount(stock, "value"),
             "", "", "", "", ""
         ];
 
@@ -259,6 +265,8 @@ namespace IbkrToEtax
 
             if (transactions.Count == 0) return;
 
+            // Keep them clearly apart from the tax data
+            _document.Add(new AreaBreak(AreaBreakType.NEXT_PAGE));
             AddHeading(_strings["Other_Heading"]);
             AddNote(_strings["Other_Note"]);
 
@@ -283,7 +291,7 @@ namespace IbkrToEtax
                     ?
                     [
                         date, OrEmpty(t.Description), OrEmpty(t.Identifier), FormatNumber(t.Quantity ?? 0),
-                        FormatNumber(t.UnitPrice ?? 0), OrEmpty(t.Currency), FormatAmount(t.Amount), amountChf
+                        FormatPrice(t.UnitPrice ?? 0), OrEmpty(t.Currency), FormatAmount(t.Amount), amountChf
                     ]
                     :
                     [
@@ -344,7 +352,7 @@ namespace IbkrToEtax
 
             foreach (var column in columns)
             {
-                table.AddHeaderCell(CreateCell(_strings[column.NameKey], _boldFont, column.IsNumber)
+                table.AddHeaderCell(CreateColumnCell(column, _strings[column.NameKey], _boldFont)
                     .SetVerticalAlignment(VerticalAlignment.BOTTOM)
                     .SetBackgroundColor(ColumnHeaderColor));
             }
@@ -356,8 +364,14 @@ namespace IbkrToEtax
         {
             for (int i = 0; i < columns.Length; i++)
             {
-                table.AddCell(CreateCell(values[i], bold ? _boldFont : _font, columns[i].IsNumber));
+                table.AddCell(CreateColumnCell(columns[i], values[i], bold ? _boldFont : _font));
             }
+        }
+
+        private static Cell CreateColumnCell((string NameKey, float Width, bool IsNumber) column, string text, PdfFont font)
+        {
+            var cell = CreateCell(text, font, column.IsNumber);
+            return column.NameKey == "Column_Currency" ? cell.SetPaddingLeft(CURRENCY_PADDING_LEFT) : cell;
         }
 
         private static Cell CreateCell(string text, PdfFont font, bool isNumber, int colspan = 1) =>
@@ -384,14 +398,18 @@ namespace IbkrToEtax
 
         private static string Number(XElement element, string name) => FormatNumber(GetDecimal(element, name));
 
+        private static string Price(XElement element, string name) => FormatPrice(GetDecimal(element, name));
+
         private static string Amount(XElement element, string name) => FormatAmount(GetDecimal(element, name));
 
         private static string SumAmounts(IEnumerable<XElement> elements, string name) =>
             FormatAmount(elements.Sum(e => GetDecimal(e, name)));
 
         internal static string FormatAmount(decimal value) =>
-            Math.Round(value, 2, MidpointRounding.AwayFromZero).ToString("N2", CultureInfo.InvariantCulture);
+            Math.Round(value, 2, MidpointRounding.AwayFromZero).ToString("N2", SwissFormat);
 
-        private static string FormatNumber(decimal value) => value.ToString("#,##0.######", CultureInfo.InvariantCulture);
+        private static string FormatNumber(decimal value) => value.ToString("#,##0.######", SwissFormat);
+
+        private static string FormatPrice(decimal value) => value.ToString("#,##0.00####", SwissFormat);
     }
 }

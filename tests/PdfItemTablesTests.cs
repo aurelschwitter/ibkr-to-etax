@@ -29,10 +29,10 @@ namespace IbkrToEtax.Tests
             Assert.Contains("US5949181045", items);
             Assert.Contains("Cash Balance", items);
             Assert.Matches(@"2024-01-01 Starting value 0 - 0\.00\s+2024-03-15 Buy", items);
-            Assert.Matches(@"2024-03-15 Buy 10 - 145 1,450\.00", items);
+            Assert.Matches(@"2024-03-15 Buy 10 - 145\.00 1'450\.00", items);
             Assert.Matches(@"2024-05-15 Dividend 0\.00 2\.04 0\.31 0\.00", items);
-            Assert.Matches(@"2024-12-31 Year-end value 15 - 380 4,845\.00", items);
-            Assert.Matches(@"Total 6,409\.64 0\.00 11\.38 1\.52 0\.00", items);
+            Assert.Matches(@"2024-12-31 Year-end value 15 - 380\.00 4'845\.00", items);
+            Assert.Matches(@"Total 6'409\.64 0\.00 11\.38 1\.52 0\.00", items);
 
             // Everything is assigned to a security
             Assert.DoesNotContain(OtherTransactionsHeading, items);
@@ -92,7 +92,7 @@ namespace IbkrToEtax.Tests
                 Assert.Contains(security.SecurityName, text);
                 foreach (var stock in security.Stocks)
                 {
-                    string quantity = stock.Quantity.ToString("#,##0", CultureInfo.InvariantCulture);
+                    string quantity = stock.Quantity.ToString("#,##0", CultureInfo.InvariantCulture).Replace(',', '\'');
                     Assert.Single(Regex.Matches(text, $@"{stock.ReferenceDate:yyyy-MM-dd} Buy {quantity} USD 1\.2345 100\.00"));
                 }
             }
@@ -137,11 +137,11 @@ namespace IbkrToEtax.Tests
             Assert.Matches(@"2024-01-01 Starting value 20 USD n/a n/a\s+2024-01-01 Buy 15 .*\s+2024-12-31 Sell -5 .*\s+2024-12-31 Year-end value 30 USD", text);
             // Sold completely during the year
             Assert.Matches(@"2024-01-01 Starting value 7 USD n/a n/a\s+2024-05-01 Sell -7 .*\s+2024-12-31 Year-end value 0 USD", text);
-            Assert.Matches(@"2024-01-01 Starting value 1 CHF 1,234\.5 1,234\.50\s+2024-12-31 Year-end value 1 CHF 900 900\.00", text);
+            Assert.Matches(@"2024-01-01 Starting value 1 CHF 1'234\.50 1'234\.50\s+2024-12-31 Year-end value 1 CHF 900\.00 900\.00", text);
         }
 
         [Theory]
-        [InlineData("2024-01-02", "20 USD 100 1,700.00")] // 20 * 100 * 0.85
+        [InlineData("2024-01-02", "20 USD 100.00 1'700.00")] // 20 * 100 * 0.85
         [InlineData("2024-02-01", "20 USD n/a n/a")] // too late to tell the price at the start
         public void StartingPrice_IsDerivedFromFirstPriorPeriodPosition(string firstDate, string expected)
         {
@@ -166,6 +166,80 @@ namespace IbkrToEtax.Tests
             Assert.Contains($"2024-01-01 Starting value {expected}", text);
         }
 
+        [Theory]
+        [InlineData("BOND")]
+        [InlineData("BILL")]
+        public void StartingValue_OfBonds_UsesPriceInPercent(string assetCategory)
+        {
+            var doc = CreateReport(
+                openPositions: $"""
+                    <OpenPosition currency="USD" fxRateToBase="0.85" assetCategory="{assetCategory}" conid="1" isin="US0000000001" reportDate="2024-12-31" position="10000" markPrice="99" positionValueInBase="8415" levelOfDetail="SUMMARY" />
+                    """,
+                securities: $"""<SecurityInfo assetCategory="{assetCategory}" description="ACME 2030" conid="1" isin="US0000000001" currency="USD" issuerCountryCode="US" />""");
+            // Closed at 98.5 percent, up 0.5 percent of the nominal value of 10,000
+            doc.Descendants("FlexStatement").Single().Add(XElement.Parse("""
+                <PriorPeriodPositions>
+                  <PriorPeriodPosition isin="US0000000001" conid="1" fxRateToBase="0.85" multiplier="1" date="2024-01-02" price="98.5" priorMtmPnl="50" />
+                </PriorPeriodPositions>
+                """));
+
+            var startingValue = Assert.Single(BuildStatement(doc).StartingValues).Value;
+
+            Assert.Equal(new StartingValue(10000, 98, 8330), startingValue); // 10,000 * 98% * 0.85
+        }
+
+        [Theory]
+        [InlineData("2024-01-01", "2022-01-01", "2023-12-29", 700)] // last balance before the period
+        [InlineData("2024-01-01", "2022-01-01", "2024-01-01", 700)] // nothing is booked on January 1st
+        [InlineData("2024-01-01", "2022-01-01", "2024-01-02", null)] // may contain transactions of the period
+        [InlineData("2024-01-01", "2022-01-01", "2023-12-01", null)] // too old
+        [InlineData("2024-03-04", "2024-03-04", "2024-03-05", 0)] // funded in the period
+        [InlineData("2024-03-04", "2024-03-01", "2024-03-04", null)] // funded before, balance unknown
+        public void StartingCash_DoesNotContainTransactionsOfThePeriod(string fromDate, string dateFunded, string reportDate, int? expected)
+        {
+            var doc = CreateReport();
+            doc.Descendants("FlexStatement").Single().SetAttributeValue("fromDate", fromDate);
+            doc.Descendants("AccountInformation").Single().SetAttributeValue("dateFunded", dateFunded);
+            var equity = doc.Descendants("EquitySummaryInBase").Single();
+            equity.Elements().Single().SetAttributeValue("cash", "900");
+            equity.AddFirst(XElement.Parse($"""<EquitySummaryByReportDateInBase accountId="U12345" reportDate="{reportDate}" cash="700" />"""));
+
+            var statement = BuildStatement(doc);
+
+            int cashPositionId = statement.Depots[0].Securities.Single(s => s.SecurityName == EchStatementBuilder.CashSecurityName).PositionId;
+            Assert.Equal((decimal?)expected, statement.StartingValues.GetValueOrDefault(cashPositionId)?.ValueChf);
+        }
+
+        [Theory]
+        [InlineData("2024-12-31", "2024-12-31")]
+        [InlineData("2024-12-25", "2024-12-25")] // exported before the end of the year
+        [InlineData("2024-12-29", "2024-12-27")] // ends on a weekend
+        public void YearEndCash_IsTheLastBalanceOfThePeriod(string toDate, string lastReportDate)
+        {
+            var doc = CreateReport();
+            doc.Descendants("FlexStatement").Single().SetAttributeValue("toDate", toDate);
+            var last = doc.Descendants("EquitySummaryByReportDateInBase").Single();
+            last.SetAttributeValue("reportDate", lastReportDate);
+            last.SetAttributeValue("cash", "900");
+            last.AddBeforeSelf(XElement.Parse("""<EquitySummaryByReportDateInBase accountId="U12345" reportDate="2024-12-24" cash="700" />"""));
+
+            var cash = BuildStatement(doc).Depots[0].Securities.Single(s => s.SecurityName == EchStatementBuilder.CashSecurityName);
+
+            Assert.Equal(900, cash.TaxValue!.Value);
+            Assert.Equal(DateTime.Parse(toDate, CultureInfo.InvariantCulture), cash.TaxValue.ReferenceDate);
+        }
+
+        [Fact]
+        public void OutdatedCashBalance_IsRejected()
+        {
+            var doc = CreateReport();
+            var last = doc.Descendants("EquitySummaryByReportDateInBase").Single();
+            last.SetAttributeValue("reportDate", "2024-06-28");
+            last.SetAttributeValue("cash", "900");
+
+            Assert.Throws<Exception>(() => BuildStatement(doc));
+        }
+
         [Fact]
         public void German_TranslatesPdf_ButNotXml()
         {
@@ -185,6 +259,22 @@ namespace IbkrToEtax.Tests
 
             Assert.Equal(englishXml, File.ReadAllText(xmlPath));
             AssertValid(pdfPath, xmlPath, pages.Count);
+        }
+
+        [Theory]
+        [InlineData("en", "generated by the software tool ibkr-to-etax (https://github.com/aurelschwitter/ibkr-to-etax). The submitter is solely responsible for the accuracy")]
+        [InlineData("de", "mit dem Software-Tool ibkr-to-etax (https://github.com/aurelschwitter/ibkr-to-etax) erstellt. Für die Richtigkeit der in diesem Bericht enthaltenen Daten")]
+        public void SummaryPage_ContainsDisclaimer(string language, string expected)
+        {
+            var doc = XDocument.Load(Path.Combine("TestData", "sample-ibkr-data.xml"));
+
+            var (pages, pdfPath, _) = Generate(BuildStatement(doc), language);
+
+            Assert.Contains(expected, Regex.Replace(pages[0], @"\s+", " "));
+
+            using var pdf = new PdfDocument(new PdfReader(pdfPath));
+            var link = Assert.IsType<iText.Kernel.Pdf.Annot.PdfLinkAnnotation>(Assert.Single(pdf.GetPage(1).GetAnnotations()));
+            Assert.Equal("https://github.com/aurelschwitter/ibkr-to-etax", link.GetAction().GetAsString(PdfName.URI).ToUnicodeString());
         }
 
         [Fact]
@@ -239,7 +329,6 @@ namespace IbkrToEtax.Tests
                 (OtherTransactionCategory.DividendReversal, "REVERSAL ACME"),
                 (OtherTransactionCategory.UnmatchedWithholdingTax, "TAX ON INTEREST"),
                 (OtherTransactionCategory.UnassignedTrade, "UNKNOWN CORP"),
-                (OtherTransactionCategory.CurrencyTrade, "EUR.CHF"),
                 (OtherTransactionCategory.Fee, "SNAPSHOT FEE"),
                 (OtherTransactionCategory.DepositWithdrawal, "WIRE IN"),
                 (OtherTransactionCategory.Other, "Price Adjustments: SOMETHING NEW"),
@@ -250,6 +339,8 @@ namespace IbkrToEtax.Tests
             string text = string.Join("\n", pages);
             int heading = text.IndexOf(OtherTransactionsHeading, StringComparison.Ordinal);
             Assert.True(heading > 0);
+            Assert.DoesNotContain("EUR.CHF", text);
+            Assert.Single(pages, p => p.StartsWith(OtherTransactionsHeading)); // always on a new page
 
             string xml = File.ReadAllText(xmlPath);
             foreach (var (_, description) in expected)
@@ -270,7 +361,7 @@ namespace IbkrToEtax.Tests
         }
 
         [Fact]
-        public void EveryTransaction_IsEitherInTheStatementOrListedAsOther()
+        public void EveryTransactionExceptCurrencyTrades_IsEitherInTheStatementOrListedAsOther()
         {
             var report = new IbkrFlexReport(CreateReportWithOtherTransactions(), TestLoggerFactory.Create());
             var statement = new EchStatementBuilder(report, TestLoggerFactory.Create()).BuildEchTaxStatement();
@@ -279,7 +370,7 @@ namespace IbkrToEtax.Tests
             // One withholding tax entry is part of the ACME dividend payment
             int included = securities.Sum(s => s.Stocks.Count + s.Payments.Count) + 1;
 
-            Assert.Equal(report.Trades.Count + report.CashTransactions.Count, included + statement.OtherTransactions.Count);
+            Assert.Equal(report.Trades.Count(t => !t.IsCurrencyTrade) + report.CashTransactions.Count, included + statement.OtherTransactions.Count);
         }
 
         [Fact]
@@ -318,7 +409,7 @@ namespace IbkrToEtax.Tests
             Assert.Equal(["CALL OPTION", "PUT OPTION"], securities.Select(s => s.SecurityName));
             Assert.Equal([1m, 2m], securities.Select(s => Assert.Single(s.Stocks).Quantity));
             Assert.Equal([85m, 340m], securities.Select(s => s.TaxValue!.Value));
-            Assert.Equal(OtherTransactionCategory.CurrencyTrade, Assert.Single(statement.OtherTransactions).Category);
+            Assert.Empty(statement.OtherTransactions); // currency trades are not listed
         }
 
         [Fact]

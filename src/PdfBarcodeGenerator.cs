@@ -89,6 +89,8 @@ namespace IbkrToEtax
         private const float ITEMS_MARGIN_LEFT_CM = 2.5f;
         private const float ITEMS_MARGIN_CM = 1.5f;
 
+        private const string REPOSITORY_URL = "https://github.com/aurelschwitter/ibkr-to-etax";
+
         public static void GeneratePdfWithBarcodes(string xmlFilePath, string outputPdfPath, ILogger? logger = null, IReadOnlyList<OtherTransaction>? otherTransactions = null, IReadOnlyDictionary<int, StartingValue>? startingValues = null, string language = PdfStrings.DefaultLanguage)
         {
             logger?.LogInformation("Generating PDF with PDF417 barcodes (eCH-0196 format) from {XmlFilePath}...", xmlFilePath);
@@ -431,12 +433,28 @@ namespace IbkrToEtax
             // Add barcode info at the bottom
             var barcodeInfo = new Paragraph()
                 .SetFontSize(9)
-                .SetMarginTop(20)
+                .SetMarginTop(6) // leaves room for the disclaimer
                 .SetMarginLeft(60);
             barcodeInfo.Add($"{strings["Summary_MacroFileId", macroFileId]}  |  ");
             barcodeInfo.Add($"{strings["Summary_BarcodeSegments", totalChunks]}  |  ");
             barcodeInfo.Add(strings["Summary_BarcodePages", barcodePageCount]);
             document.Add(barcodeInfo);
+
+            // The address is written out, so that it can also be read on paper
+            var repositoryLink = new Link(REPOSITORY_URL, iText.Kernel.Pdf.Action.PdfAction.CreateURI(REPOSITORY_URL));
+            repositoryLink.SetFontColor(iText.Kernel.Colors.ColorConstants.BLUE).SetUnderline();
+            repositoryLink.GetLinkAnnotation().SetBorder(new PdfArray(new float[] { 0, 0, 0 }));
+            string[] disclaimer = strings["Disclaimer_Text"].Split("{0}");
+
+            // Fixed at the bottom, so that it always stays on the summary page
+            document.Add(new Paragraph()
+                .SetFontSize(9)
+                .SetMultipliedLeading(1.2f)
+                .Add(new Text($"{strings["Disclaimer_Title"]} ").SetFont(PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)))
+                .Add(disclaimer[0]).Add(repositoryLink).Add(disclaimer[1])
+                .SetBorder(new iText.Layout.Borders.SolidBorder(1.5f))
+                .SetPadding(6)
+                .SetFixedPosition(1, 96, 48, pageWidth - 96 - 60));
 
             // Add tables with all individual items
             float itemsMargin = ITEMS_MARGIN_CM * (float)CM_TO_POINTS;
@@ -532,7 +550,8 @@ namespace IbkrToEtax
             float pageHeight = PageSize.A4.Rotate().GetHeight();
 
             var code128 = new Image(ImageDataFactory.Create(GenerateCode128Barcode(pageNumber, isDataPage, 0)));
-            code128.ScaleToFit(BARCODE_WIDTH_MM * 5, BARCODE_HEIGHT_MM * 5);
+            float code128Width = BARCODE_WIDTH_MM / 10f * (float)CM_TO_POINTS;
+            code128.ScaleToFit(code128Width, code128Width); // limited by the width, keeps the aspect ratio
             code128.SetRotationAngle(3 * Math.PI / 2); // Rotate 90° clockwise
             float code128X = 0.5f * (float)CM_TO_POINTS; // 5 mm from the left
             float code128Y = pageHeight - 1.0f * (float)CM_TO_POINTS; // 10 mm from the top

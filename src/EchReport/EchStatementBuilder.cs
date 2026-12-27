@@ -12,8 +12,8 @@ namespace IbkrToEtax
     {
         public const string CashSecurityName = "Cash Balance";
 
-        // The first report date can be a few days off because of weekends and holidays
-        private const int MaxStartOffsetDays = 7;
+        // The first and last report date can be a few days off because of weekends and holidays
+        private const int MaxOffsetDays = 7;
 
         private readonly ILogger _logger = loggerFactory.CreateLogger<EchStatementBuilder>();
         private readonly IbkrFlexReport _ibkrReport = ibkrReport;
@@ -74,10 +74,12 @@ namespace IbkrToEtax
                 }
             }
 
-            // Add cash position from year-end EquitySummary
-            var yearEndEquitySummary = _ibkrReport.EquitySummaryList.FirstOrDefault(e =>
-            e.AccountId == _ibkrReport.AccountId &&
-            e.ReportDate.ToString("yyyy-MM-dd") == $"{_ibkrReport.TaxYear}-12-31");
+            // Add cash position from the last EquitySummary of the period, which does not have to end on December 31st
+            var yearEndEquitySummary = _ibkrReport.EquitySummaryList
+                .Where(e => e.AccountId == _ibkrReport.AccountId &&
+                    e.ReportDate.Date <= _ibkrReport.EndDate &&
+                    e.ReportDate.Date >= _ibkrReport.EndDate.AddDays(-MaxOffsetDays))
+                .MaxBy(e => e.ReportDate);
 
             if (yearEndEquitySummary != null)
             {
@@ -125,35 +127,52 @@ namespace IbkrToEtax
             var first = summary.PriorPeriodPositions.Where(pp => pp.Date.HasValue).MinBy(pp => pp.Date);
             if (first == null || first.Multiplier == 0 || first.FxRateToBase == 0 ||
                 first.Date < _ibkrReport.StartDate ||
-                first.Date > _ibkrReport.StartDate.AddDays(MaxStartOffsetDays))
+                first.Date > _ibkrReport.StartDate.AddDays(MaxOffsetDays))
             {
                 return null;
             }
 
-            decimal unitPrice = first.Price - first.PriorMtmPnl / (quantity * first.Multiplier);
+            // Bond prices are a percentage of the nominal value, which is the quantity
+            decimal priceFactor = summary.SecurityInfo.AssetCategory is "BOND" or "BILL" ? 0.01m : 1m;
+            decimal units = quantity * first.Multiplier * priceFactor;
+
+            decimal unitPrice = first.Price - first.PriorMtmPnl / units;
             if (unitPrice < 0) return null; // the quantity must be wrong, e.g. because of a split
 
-            return new StartingValue(quantity, unitPrice, quantity * first.Multiplier * unitPrice * first.FxRateToBase);
+            return new StartingValue(quantity, unitPrice, units * unitPrice * first.FxRateToBase);
         }
 
         private decimal? GetStartingCash()
         {
+            if (_ibkrReport.IsFundedInPeriod) return 0;
+
+            // Balances are as of the end of the day, so those within the period already contain its
+            // first transactions. January 1st is the exception, because nothing is booked on that day.
+            var startDate = _ibkrReport.StartDate;
+            var latestDate = startDate is { Month: 1, Day: 1 } ? startDate : startDate.AddDays(-1);
+
             return _ibkrReport.EquitySummaryList
                 .Where(e => e.AccountId == _ibkrReport.AccountId &&
-                    Math.Abs((e.ReportDate - _ibkrReport.StartDate).TotalDays) <= MaxStartOffsetDays)
-                .OrderBy(e => e.ReportDate)
-                .FirstOrDefault()?.Cash;
+                    e.ReportDate.Date <= latestDate &&
+                    e.ReportDate.Date >= startDate.AddDays(-MaxOffsetDays))
+                .MaxBy(e => e.ReportDate)?.Cash;
         }
 
         private List<OtherTransaction> CollectOtherTransactions()
         {
             // Everything that is not in the statement, rather than a list of known types, so that
-            // unexpected transactions show up as well
+            // unexpected transactions show up as well. Currency trades are left out on purpose.
+            int currencyTradeCount = _ibkrReport.Trades.Count(t => t.IsCurrencyTrade);
+            if (currencyTradeCount > 0)
+            {
+                _logger.LogInformation("{Count} currency trade(s) are neither included in the tax data nor listed in the PDF", currencyTradeCount);
+            }
+
             var otherTransactions = _ibkrReport.CashTransactions
                 .Where(ct => !_includedTransactions.Contains(ct))
                 .Select(OtherTransaction.FromCashTransaction)
                 .Concat(_ibkrReport.Trades
-                    .Where(t => !_includedTransactions.Contains(t))
+                    .Where(t => !t.IsCurrencyTrade && !_includedTransactions.Contains(t))
                     .Select(OtherTransaction.FromTrade))
                 .OrderBy(t => t.Category)
                 .ThenBy(t => t.Date)
