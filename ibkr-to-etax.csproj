@@ -19,7 +19,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="CommandLineParser" Version="2.9.1" />
-    <PackageReference Include="itext.bouncy-castle-adapter" Version="9.8.1.1" />
+    <PackageReference Include="itext.bouncy-castle-adapter" Version="9.8.2" />
     <PackageReference Include="itext7" Version="9.8.0" />
     <PackageReference Include="Microsoft.Extensions.Localization" Version="9.0.23" />
     <PackageReference Include="NLog.Extensions.Logging" Version="6.3.0" />
