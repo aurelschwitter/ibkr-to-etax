@@ -32,7 +32,8 @@ namespace IbkrToEtax.Tests
             Assert.Matches(@"2024-03-15 Buy 10 - 145\.00 1'450\.00", items);
             Assert.Matches(@"2024-05-15 Dividend 0\.00 2\.04 0\.31 0\.00", items);
             Assert.Matches(@"2024-12-31 Year-end value 15 - 380\.00 4'845\.00", items);
-            Assert.Matches(@"Total 6'409\.64 0\.00 11\.38 1\.52 0\.00", items);
+            Assert.Matches(@"Total 6'409\.64 0\.00 14\.44 1\.52 0\.00", items);
+            Assert.Matches(@"2024-09-05 Interest USD 1\.20 0\.00 1\.02 0\.00 0\.00", items);
 
             // Everything is assigned to a security
             Assert.DoesNotContain(OtherTransactionsHeading, items);
@@ -323,7 +324,7 @@ namespace IbkrToEtax.Tests
 
             (OtherTransactionCategory, string)[] expected =
             [
-                (OtherTransactionCategory.Interest, "CREDIT INTEREST"),
+                (OtherTransactionCategory.Interest, "DEBIT INTEREST"),
                 (OtherTransactionCategory.PaymentInLieu, "PIL ACME"),
                 (OtherTransactionCategory.UnassignedDividend, "DIV UNKNOWN"),
                 (OtherTransactionCategory.DividendReversal, "REVERSAL ACME"),
@@ -350,12 +351,14 @@ namespace IbkrToEtax.Tests
                 Assert.DoesNotContain(description, xml);
             }
 
-            // 200 USD at 0.85, and a fee without an exchange rate
-            Assert.Matches(@"CREDIT INTEREST - USD 200\.00 170\.00", text);
+            // -10 USD at 0.85, and a fee without an exchange rate
+            Assert.Matches(@"DEBIT INTEREST - USD -10\.00 -8\.50", text);
             Assert.Matches(@"SNAPSHOT FEE - USD -5\.00 n/a", text);
 
-            // Only the regular ACME dividend counts: (85 + 15) USD at 0.85
-            Assert.Equal(85m, statement.GetTotalGrossRevenueB());
+            // Only the regular ACME dividend and the interest received count: (85 + 15) and 200 USD at 0.85
+            Assert.Equal(85m + 170m, statement.GetTotalGrossRevenueB());
+            Assert.DoesNotContain("CREDIT INTEREST", text[heading..]);
+            Assert.Matches(@"2024-04-01 Interest USD 200\.00 0\.00 170\.00", text[..heading]);
 
             AssertValid(pdfPath, xmlPath, pages.Count);
         }
@@ -490,6 +493,7 @@ namespace IbkrToEtax.Tests
                 <CashTransaction currency="USD" fxRateToBase="0.85" type="Withholding Tax" description="TAX ON INTEREST" settleDate="2024-04-01" amount="-4" levelOfDetail="DETAIL" />
                 <CashTransaction currency="USD" fxRateToBase="0.85" type="Payment In Lieu Of Dividends" description="PIL ACME" conid="1" isin="US0000000001" settleDate="2024-04-01" amount="7" levelOfDetail="DETAIL" />
                 <CashTransaction currency="USD" fxRateToBase="0.85" type="Broker Interest Received" description="CREDIT INTEREST" settleDate="2024-04-01" amount="200" levelOfDetail="DETAIL" />
+                <CashTransaction currency="USD" fxRateToBase="0.85" type="Broker Interest Paid" description="DEBIT INTEREST" settleDate="2024-04-01" amount="-10" levelOfDetail="DETAIL" />
                 <CashTransaction currency="USD" type="Other Fees" description="SNAPSHOT FEE" settleDate="2024-04-01" amount="-5" levelOfDetail="DETAIL" />
                 <CashTransaction currency="CHF" fxRateToBase="1" type="Deposits/Withdrawals" description="WIRE IN" settleDate="2024-01-03" amount="5000" levelOfDetail="DETAIL" />
                 <CashTransaction currency="CHF" fxRateToBase="1" type="Price Adjustments" description="SOMETHING NEW" settleDate="2024-04-01" amount="6" levelOfDetail="DETAIL" />

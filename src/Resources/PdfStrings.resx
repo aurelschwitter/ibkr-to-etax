@@ -34,6 +34,7 @@
   <data name="Item_Buy" xml:space="preserve"><value>Buy</value></data>
   <data name="Item_Sell" xml:space="preserve"><value>Sell</value></data>
   <data name="Item_Dividend" xml:space="preserve"><value>Dividend</value></data>
+  <data name="Item_Interest" xml:space="preserve"><value>Interest</value></data>
   <data name="Item_CashBalance" xml:space="preserve"><value>Cash Balance</value></data>
   <data name="Item_WithExDate" xml:space="preserve"><value>{0} (ex {1})</value></data>
   <data name="Item_StartingValue" xml:space="preserve"><value>Starting value</value></data>
@@ -44,7 +45,6 @@
   <data name="Column_Quantity" xml:space="preserve"><value>Quantity</value></data>
   <data name="Column_Currency" xml:space="preserve"><value>Currency</value></data>
   <data name="Column_UnitPrice" xml:space="preserve"><value>Unit price</value></data>
-  <data name="Column_TradeValue" xml:space="preserve"><value>Trade value</value></data>
   <data name="Column_TaxValue" xml:space="preserve"><value>Tax value CHF</value></data>
   <data name="Column_GrossRevenueA" xml:space="preserve"><value>Gross revenue A CHF</value></data>
   <data name="Column_GrossRevenueB" xml:space="preserve"><value>Gross revenue B CHF</value></data>

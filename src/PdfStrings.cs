@@ -61,6 +61,7 @@ namespace IbkrToEtax
             "Kauf" => this["Item_Buy"],
             "Verkauf" => this["Item_Sell"],
             "Dividendenzahlung" => this["Item_Dividend"],
+            "Zinszahlung" => this["Item_Interest"],
             EchStatementBuilder.CashSecurityName => this["Item_CashBalance"],
             _ => xmlName
         };

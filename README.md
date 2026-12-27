@@ -28,7 +28,7 @@ Always cross-check the output before submitting to tax authorities.
 ### 🔄 IBKR to eCH-0196 Conversion
 
 - ✅ Parses IBKR FlexQuery XML exports automatically
-- ✅ Converts securities positions, trades, dividends, and withholding taxes
+- ✅ Converts securities positions, trades, dividends, interest, and withholding taxes
 - ✅ Generates eCH-0196-2-2 compliant XML for direct upload
 - ✅ Correctly allocates Swiss (GrossRevenueA) vs Foreign (GrossRevenueB) dividends
 - ✅ Calculates additional US withholding tax (15% treaty rate)
@@ -40,12 +40,13 @@ Always cross-check the output before submitting to tax authorities.
 - **Securities positions** with year-end valuations (NAV)
 - **Stock trades** (buy/sell transactions)
 - **Dividend payments** with proper tax allocation
+- **Interest received** on cash balances
 - **Withholding tax** claims
 - **Cash balances** at year-end
 
 ### 🔍 What Is Not Converted
 
-Interest, payments in lieu of dividends, fees, deposits/withdrawals, dividend reversals and anything that cannot be assigned to a security are **not** written to the eCH-0196 XML. The `convert` command logs a warning for them and lists them in the PDF under "Other transactions (not included in the tax data)". Please check whether you have to declare them separately. Currency trades are not converted either; the log only states how many there are. Only transactions contained in the FlexQuery export can be listed, so also select the interest and payment-in-lieu options of the **Cash Transactions** section if you want to see them.
+Interest paid, bond interest, payments in lieu of dividends, fees, deposits/withdrawals, dividend reversals and anything that cannot be assigned to a security are **not** written to the eCH-0196 XML. The `convert` command logs a warning for them and lists them in the PDF under "Other transactions (not included in the tax data)". Please check whether you have to declare them separately. Currency trades are not converted either; the log only states how many there are. Only transactions contained in the FlexQuery export can be listed, so also select the interest and payment-in-lieu options of the **Cash Transactions** section if you want to see them.
 
 ## 🚀 Quick Start
 
@@ -102,16 +103,16 @@ Upload the generated XML/PDF file to your cantonal online tax portal (e.g., ZH e
 
 ![Section selection](docs/ibkr-flex-query-sections.png)
 
-| Section                                                 | Configuration                                                                                                          |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Account Information**                                 | Select All Columns                                                                                                     |
-| **Cash Transactions**                                   | **Options**: Dividends, Withholding Tax, 871(m) Withholding, Broker Fees, Deposits & Withdrawals<br>Select All Columns |
-| **Interest Accruals**                                   | Select All Columns                                                                                                     |
-| **Net Asset Value (NAV) in Base**                       | Select All Columns                                                                                                     |
-| **Open Positions**                                      | **Options**: Summary<br>Select All Columns                                                                             |
-| **Prior Period Positions** (optional)                   | Select All Columns, used for the starting values in the PDF                                                            |
-| **Realized and Unrealized Performance Summary in Base** | Select All Columns                                                                                                     |
-| **Trades**                                              | Select All Columns                                                                                                     |
+| Section                                                 | Configuration                                                                                                                                                          |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Account Information**                                 | Select All Columns                                                                                                                                                     |
+| **Cash Transactions**                                   | **Options**: Dividends, Withholding Tax, 871(m) Withholding, Broker Fees, Broker Interest Received, Broker Interest Paid, Deposits & Withdrawals<br>Select All Columns |
+| **Interest Accruals**                                   | Select All Columns                                                                                                                                                     |
+| **Net Asset Value (NAV) in Base**                       | Select All Columns                                                                                                                                                     |
+| **Open Positions**                                      | **Options**: Summary<br>Select All Columns                                                                                                                             |
+| **Prior Period Positions** (optional)                   | Select All Columns, used for the starting values in the PDF                                                                                                            |
+| **Realized and Unrealized Performance Summary in Base** | Select All Columns                                                                                                                                                     |
+| **Trades**                                              | Select All Columns                                                                                                                                                     |
 
 <details>
 <summary>📸 View detailed screenshots</summary>
@@ -235,7 +236,7 @@ Total Withholding Tax in CHF: 250.12
 ✓ Generated eCH-0196 tax statement: output.xml
   - 19 securities
   - 93 stock mutations (trades)
-  - 22 dividend payments
+  - 22 dividend and interest payments
 ```
 
 ## 🏗️ Project Structure
@@ -281,14 +282,14 @@ tests/
 
 ## 🔧 Dependencies
 
-| Package                          | Purpose                       |
-| -------------------------------- | ----------------------------- |
-| **CommandLineParser**            | CLI argument parsing          |
-| **iText7**                       | PDF generation & manipulation |
-| **ZXing.Net.Bindings.SkiaSharp** | Barcode generation & scanning |
-| **Microsoft.Extensions.Localization** | Translation of the PDF |
-| **SkiaSharp**                    | Image processing              |
-| **SharpCompress**                | zlib/DEFLATE compression      |
+| Package                               | Purpose                       |
+| ------------------------------------- | ----------------------------- |
+| **CommandLineParser**                 | CLI argument parsing          |
+| **iText7**                            | PDF generation & manipulation |
+| **ZXing.Net.Bindings.SkiaSharp**      | Barcode generation & scanning |
+| **Microsoft.Extensions.Localization** | Translation of the PDF        |
+| **SkiaSharp**                         | Image processing              |
+| **SharpCompress**                     | zlib/DEFLATE compression      |
 
 ## 🤝 Contributing
 

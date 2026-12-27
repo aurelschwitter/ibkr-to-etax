@@ -81,33 +81,33 @@ namespace IbkrToEtax
                     e.ReportDate.Date >= _ibkrReport.EndDate.AddDays(-MaxOffsetDays))
                 .MaxBy(e => e.ReportDate);
 
-            if (yearEndEquitySummary != null)
-            {
-                decimal cashBalance = yearEndEquitySummary.Cash;
-                if (cashBalance > 0)
-                {
-                    var cashSecurity = new EchSecurity
-                    {
-                        PositionId = positionId++,
-                        Isin = "",
-                        Country = "CH",
-                        Currency = "CHF",
-                        SecurityCategory = "OTHER",
-                        SecurityName = CashSecurityName,
-                        TaxValue = new EchTaxValue
-                        {
-                            ReferenceDate = _ibkrReport.EndDate,
-                            Quantity = 1,
-                            UnitPrice = cashBalance,
-                            Value = cashBalance
-                        }
-                    };
-                    depot.Securities.Add(cashSecurity);
+            decimal cashBalance = yearEndEquitySummary?.Cash ?? 0;
 
-                    if (GetStartingCash() is { } startingCash)
+            // Interest is taxable even if there is no cash left at year-end
+            if (cashBalance > 0 || _ibkrReport.InterestReceivedList.Count > 0)
+            {
+                var cashSecurity = new EchSecurity
+                {
+                    PositionId = positionId++,
+                    Isin = "",
+                    Country = "CH",
+                    Currency = "CHF",
+                    SecurityCategory = "OTHER",
+                    SecurityName = CashSecurityName,
+                    TaxValue = cashBalance > 0 ? new EchTaxValue
                     {
-                        statement.StartingValues[cashSecurity.PositionId] = new StartingValue(1, startingCash, startingCash);
-                    }
+                        ReferenceDate = _ibkrReport.EndDate,
+                        Quantity = 1,
+                        UnitPrice = cashBalance,
+                        Value = cashBalance
+                    } : null
+                };
+                AddInterestAsPayments(cashSecurity, _ibkrReport.InterestReceivedList);
+                depot.Securities.Add(cashSecurity);
+
+                if (GetStartingCash() is { } startingCash)
+                {
+                    statement.StartingValues[cashSecurity.PositionId] = new StartingValue(1, startingCash, startingCash);
                 }
             }
 
@@ -299,6 +299,29 @@ namespace IbkrToEtax
                     AdditionalWithHoldingTaxUSA = additionalWithholdingTaxUSA
                 });
                 _includedTransactions.Add(dividend);
+            }
+        }
+
+        private void AddInterestAsPayments(EchSecurity cashSecurity, List<IbkrCashTransaction> interestReceived)
+        {
+            foreach (var interest in interestReceived.OrderBy(i => i.SettleDate))
+            {
+                // Corrections are booked as negative amounts and are kept, so that the total is correct
+                decimal amountCHF = DataHelper.ConvertToCHF(interest, _logger);
+
+                cashSecurity.Payments.Add(new EchPayment
+                {
+                    PaymentDate = interest.SettleDate,
+                    Name = "Zinszahlung",
+                    Quantity = 0,
+                    Amount = interest.Amount,
+                    Currency = interest.Currency,
+                    ExchangeRate = interest.FxRateToBase,
+                    // IBKR does not deduct Swiss withholding tax (Verrechnungssteuer),
+                    // so interest is always GrossRevenueB
+                    GrossRevenueB = amountCHF
+                });
+                _includedTransactions.Add(interest);
             }
         }
 

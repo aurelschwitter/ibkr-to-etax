@@ -43,7 +43,7 @@ namespace IbkrToEtax
             ("Column_Quantity", 8, true),
             ("Column_Currency", 7.5f, false),
             ("Column_UnitPrice", 8.5f, true),
-            ("Column_TradeValue", 10, true),
+            ("Column_Amount", 10, true),
             ("Column_TaxValue", 10, true),
             ("Column_GrossRevenueA", 8, true),
             ("Column_GrossRevenueB", 8, true),
@@ -227,11 +227,15 @@ namespace IbkrToEtax
             string name = _strings.GetItemName(Attr(payment, "name"));
             string? exDate = payment.Attribute("exDate")?.Value;
 
+            // Without an exchange rate, the amount is only the gross revenue in CHF again
+            bool hasOriginalAmount = payment.Attribute("exchangeRate") != null;
+
             return
             [
                 Attr(payment, "paymentDate"),
                 string.IsNullOrEmpty(exDate) ? name : _strings["Item_WithExDate", name, exDate],
-                "", "", "", "", "",
+                "", hasOriginalAmount ? Attr(payment, "amountCurrency") : "", "",
+                hasOriginalAmount ? Amount(payment, "amount") : "", "",
                 Amount(payment, "grossRevenueA"), Amount(payment, "grossRevenueB"),
                 Amount(payment, "withHoldingTaxClaim"), Amount(payment, "additionalWithHoldingTaxUSA")
             ];

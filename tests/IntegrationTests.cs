@@ -20,6 +20,7 @@ namespace IbkrToEtax.Tests
             Assert.Equal(2, report.Trades.Count);
             Assert.Equal(2, report.DividendList.Count);
             Assert.Equal(2, report.WithholdingTaxList.Count);
+            Assert.Equal(2, report.InterestReceivedList.Count);
 
             // Extract date range
 
@@ -42,9 +43,9 @@ namespace IbkrToEtax.Tests
             var stocksWithTaxValue = depot.Securities.Where(s => s.TaxValue != null).ToList();
             Assert.Equal(3, stocksWithTaxValue.Count); // All should have year-end positions
 
-            // Check dividend payments
+            // Check dividend and interest payments
             var securitiesWithPayments = depot.Securities.Where(s => s.Payments.Count > 0).ToList();
-            Assert.Equal(2, securitiesWithPayments.Count); // AAPL and MSFT
+            Assert.Equal(3, securitiesWithPayments.Count); // AAPL, MSFT and interest on cash
 
             // Generate eCH XML
             var echXml = EchXmlGenerator.GenerateEchXml(statement);
@@ -56,6 +57,13 @@ namespace IbkrToEtax.Tests
             XNamespace ns = "http://www.ech.ch/xmlns/eCH-0196/2";
             var securities = echXml.Descendants(ns + "security").ToList();
             Assert.Equal(3, securities.Count);
+
+            // Interest keeps its original currency
+            var interest = echXml.Descendants(ns + "payment").First(p => p.Attribute("name")?.Value == "Zinszahlung");
+            Assert.Equal("USD", interest.Attribute("amountCurrency")!.Value);
+            Assert.Equal("1.20", interest.Attribute("amount")!.Value);
+            Assert.Equal("0.85", interest.Attribute("exchangeRate")!.Value);
+            Assert.Equal("1.0200", interest.Attribute("grossRevenueB")!.Value);
 
             // Verify totals are calculated
             var totalTaxValue = decimal.Parse(echXml.Root.Attribute("totalTaxValue")!.Value);
@@ -113,6 +121,9 @@ namespace IbkrToEtax.Tests
             Assert.Equal("CHF", cashSecurity.Currency);
             Assert.NotNull(cashSecurity.TaxValue);
             Assert.Equal(289.64m, cashSecurity.TaxValue.Value);
+
+            // Interest: 1.20 and 2.40 USD * 0.85
+            Assert.Equal([1.02m, 2.04m], cashSecurity.Payments.Select(p => p.GrossRevenueB));
         }
 
         [Fact]

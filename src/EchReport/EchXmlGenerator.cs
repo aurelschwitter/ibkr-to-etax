@@ -97,8 +97,9 @@ namespace IbkrToEtax
                                 payment.ExDate.HasValue ? new XAttribute("exDate", payment.ExDate.Value.ToString("yyyy-MM-dd")) : null,
                                 new XAttribute("quotationType", "PIECE"),
                                 new XAttribute("quantity", payment.Quantity),
-                                new XAttribute("amountCurrency", "CHF"),
+                                new XAttribute("amountCurrency", payment.Currency),
                                 new XAttribute("amount", payment.Amount),
+                                payment.ExchangeRate.HasValue ? new XAttribute("exchangeRate", payment.ExchangeRate.Value) : null,
                                 new XAttribute("grossRevenueA", payment.GrossRevenueA),
                                 new XAttribute("grossRevenueB", payment.GrossRevenueB),
                                 new XAttribute("withHoldingTaxClaim", payment.WithHoldingTaxClaim),
@@ -134,7 +135,7 @@ namespace IbkrToEtax
             logger?.LogInformation("✓ Generated eCH-0196 tax statement: {OutputXmlPath}", outputXmlPath);
             logger?.LogInformation("  - {SecurityCount} securities", depot.Securities.Count);
             logger?.LogInformation("  - {StockCount} stock mutations", depot.Securities.Sum(s => s.Stocks.Count));
-            logger?.LogInformation("  - {PaymentCount} dividend payments", depot.Securities.Sum(s => s.Payments.Count));
+            logger?.LogInformation("  - {PaymentCount} dividend and interest payments", depot.Securities.Sum(s => s.Payments.Count));
 
             // Generate PDF with barcodes
             try
