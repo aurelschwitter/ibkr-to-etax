@@ -33,7 +33,7 @@ namespace IbkrToEtax.Tests
             Assert.Matches(@"2024-05-15 Dividend 0\.00 2\.04 0\.31 0\.00", items);
             Assert.Matches(@"2024-12-31 Year-end value 15 - 380\.00 4'845\.00", items);
             Assert.Matches(@"Total 6'409\.64 0\.00 14\.44 1\.52 0\.00", items);
-            Assert.Matches(@"2024-09-05 Interest 0\.00 1\.02 0\.00 0\.00", items);
+            Assert.Matches(@"2024-09-05 Interest USD 1\.20 0\.00 1\.02 0\.00 0\.00", items);
 
             // Everything is assigned to a security
             Assert.DoesNotContain(OtherTransactionsHeading, items);
@@ -358,7 +358,7 @@ namespace IbkrToEtax.Tests
             // Only the regular ACME dividend and the interest received count: (85 + 15) and 200 USD at 0.85
             Assert.Equal(85m + 170m, statement.GetTotalGrossRevenueB());
             Assert.DoesNotContain("CREDIT INTEREST", text[heading..]);
-            Assert.Matches(@"2024-04-01 Interest 0\.00 170\.00", text[..heading]);
+            Assert.Matches(@"2024-04-01 Interest USD 200\.00 0\.00 170\.00", text[..heading]);
 
             AssertValid(pdfPath, xmlPath, pages.Count);
         }

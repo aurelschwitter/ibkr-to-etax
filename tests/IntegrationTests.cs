@@ -58,6 +58,13 @@ namespace IbkrToEtax.Tests
             var securities = echXml.Descendants(ns + "security").ToList();
             Assert.Equal(3, securities.Count);
 
+            // Interest keeps its original currency
+            var interest = echXml.Descendants(ns + "payment").First(p => p.Attribute("name")?.Value == "Zinszahlung");
+            Assert.Equal("USD", interest.Attribute("amountCurrency")!.Value);
+            Assert.Equal("1.20", interest.Attribute("amount")!.Value);
+            Assert.Equal("0.85", interest.Attribute("exchangeRate")!.Value);
+            Assert.Equal("1.0200", interest.Attribute("grossRevenueB")!.Value);
+
             // Verify totals are calculated
             var totalTaxValue = decimal.Parse(echXml.Root.Attribute("totalTaxValue")!.Value);
             Assert.True(totalTaxValue > 0);

@@ -45,7 +45,6 @@
   <data name="Column_Quantity" xml:space="preserve"><value>Quantity</value></data>
   <data name="Column_Currency" xml:space="preserve"><value>Currency</value></data>
   <data name="Column_UnitPrice" xml:space="preserve"><value>Unit price</value></data>
-  <data name="Column_TradeValue" xml:space="preserve"><value>Trade value</value></data>
   <data name="Column_TaxValue" xml:space="preserve"><value>Tax value CHF</value></data>
   <data name="Column_GrossRevenueA" xml:space="preserve"><value>Gross revenue A CHF</value></data>
   <data name="Column_GrossRevenueB" xml:space="preserve"><value>Gross revenue B CHF</value></data>

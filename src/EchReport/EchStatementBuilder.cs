@@ -314,7 +314,9 @@ namespace IbkrToEtax
                     PaymentDate = interest.SettleDate,
                     Name = "Zinszahlung",
                     Quantity = 0,
-                    Amount = amountCHF,
+                    Amount = interest.Amount,
+                    Currency = interest.Currency,
+                    ExchangeRate = interest.FxRateToBase,
                     // IBKR does not deduct Swiss withholding tax (Verrechnungssteuer),
                     // so interest is always GrossRevenueB
                     GrossRevenueB = amountCHF

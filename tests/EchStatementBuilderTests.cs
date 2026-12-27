@@ -108,7 +108,9 @@ namespace IbkrToEtax.Tests
             Assert.Equal([8m, 4m, -0.8m], cash.Payments.Select(p => p.GrossRevenueB));
             Assert.All(cash.Payments, p =>
             {
-                Assert.Equal(p.GrossRevenueB, p.Amount);
+                Assert.Equal("USD", p.Currency);
+                Assert.Equal(0.8m, p.ExchangeRate);
+                Assert.Equal(p.GrossRevenueB, p.Amount * 0.8m);
                 Assert.Equal(0, p.GrossRevenueA);
                 Assert.Equal(0, p.WithHoldingTaxClaim);
             });
