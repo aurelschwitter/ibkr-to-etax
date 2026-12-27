@@ -32,7 +32,8 @@ namespace IbkrToEtax.Tests
             Assert.Matches(@"2024-03-15 Buy 10 - 145\.00 1'450\.00", items);
             Assert.Matches(@"2024-05-15 Dividend 0\.00 2\.04 0\.31 0\.00", items);
             Assert.Matches(@"2024-12-31 Year-end value 15 - 380\.00 4'845\.00", items);
-            Assert.Matches(@"Total 6'409\.64 0\.00 11\.38 1\.52 0\.00", items);
+            Assert.Matches(@"Total 6'409\.64 0\.00 14\.44 1\.52 0\.00", items);
+            Assert.Matches(@"2024-09-05 Interest 0\.00 1\.02 0\.00 0\.00", items);
 
             // Everything is assigned to a security
             Assert.DoesNotContain(OtherTransactionsHeading, items);

@@ -1,8 +1,8 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<taxStatement xmlns="http://www.ech.ch/xmlns/eCH-0196/2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.ech.ch/xmlns/eCH-0196/2 http://www.ech.ch/xmlns/eCH-0196/2/eCH-0196-2-2.xsd" id="CH0000000000000U123452024123101" creationDate="2026-12-27T13:00:52" taxPeriod="2024" periodFrom="2024-01-01" periodTo="2024-12-31" country="CH" canton="ZH" totalTaxValue="6409.64" totalGrossRevenueA="0.000" totalGrossRevenueB="11.382" totalGrossRevenueBCanton="11.382" totalGrossRevenueACanton="0.000" totalWithHoldingTaxClaim="1.522" minorVersion="2">
+<taxStatement xmlns="http://www.ech.ch/xmlns/eCH-0196/2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.ech.ch/xmlns/eCH-0196/2 http://www.ech.ch/xmlns/eCH-0196/2/eCH-0196-2-2.xsd" id="CH0000000000000U123452024123101" creationDate="2026-12-27T13:28:48" taxPeriod="2024" periodFrom="2024-01-01" periodTo="2024-12-31" country="CH" canton="ZH" totalTaxValue="6409.64" totalGrossRevenueA="0.000" totalGrossRevenueB="14.442" totalGrossRevenueBCanton="14.442" totalGrossRevenueACanton="0.000" totalWithHoldingTaxClaim="1.522" minorVersion="2">
   <institution name="Interactive Brokers" />
   <client clientNumber="U12345" />
-  <listOfSecurities totalTaxValue="6409.64" totalGrossRevenueA="0.000" totalGrossRevenueB="11.382" totalGrossRevenueBCanton="11.382" totalGrossRevenueACanton="0.000" totalWithHoldingTaxClaim="1.522" totalLumpSumTaxCredit="0.00" totalNonRecoverableTax="0.00" totalAdditionalWithHoldingTaxUSA="0.000" totalGrossRevenueIUP="0.00" totalGrossRevenueConversion="0.00">
+  <listOfSecurities totalTaxValue="6409.64" totalGrossRevenueA="0.000" totalGrossRevenueB="14.442" totalGrossRevenueBCanton="14.442" totalGrossRevenueACanton="0.000" totalWithHoldingTaxClaim="1.522" totalLumpSumTaxCredit="0.00" totalNonRecoverableTax="0.00" totalAdditionalWithHoldingTaxUSA="0.000" totalGrossRevenueIUP="0.00" totalGrossRevenueConversion="0.00">
     <depot depotNumber="U12345">
       <security positionId="1" isin="US0378331005" country="" currency="" quotationType="PIECE" securityCategory="SHARE" securityName="APPLE INC">
         <taxValue referenceDate="2024-12-31" quotationType="PIECE" quantity="10" balanceCurrency="" unitPrice="150.00" value="1275.00" />
@@ -16,6 +16,8 @@
       </security>
       <security positionId="3" country="CH" currency="CHF" quotationType="PIECE" securityCategory="OTHER" securityName="Cash Balance">
         <taxValue referenceDate="2024-12-31" quotationType="PIECE" quantity="1" balanceCurrency="CHF" unitPrice="289.64" value="289.64" />
+        <payment name="Zinszahlung" paymentDate="2024-09-05" quotationType="PIECE" quantity="0" amountCurrency="CHF" amount="1.0200" grossRevenueA="0" grossRevenueB="1.0200" withHoldingTaxClaim="0" />
+        <payment name="Zinszahlung" paymentDate="2024-10-03" quotationType="PIECE" quantity="0" amountCurrency="CHF" amount="2.0400" grossRevenueA="0" grossRevenueB="2.0400" withHoldingTaxClaim="0" />
       </security>
     </depot>
   </listOfSecurities>
