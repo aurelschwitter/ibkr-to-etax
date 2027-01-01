@@ -52,10 +52,10 @@ Interest paid, bond interest, payments in lieu of dividends, fees, deposits/with
 
 ### 1. Install Prerequisites
 
-Ensure you have .NET 9.0 SDK installed:
+Ensure you have .NET 10.0 SDK installed:
 
 ```powershell
-winget install Microsoft.DotNet.SDK.9
+winget install Microsoft.DotNet.SDK.10
 ```
 
 ### 2. Build the Project
